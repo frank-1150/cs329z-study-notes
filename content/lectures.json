@@ -1,0 +1,571 @@
+[
+ {
+  "n": 1,
+  "group": "课程基础|Foundations",
+  "zh": "什么是智能体系统",
+  "en": "What Are Agentic Systems?",
+  "sub": "课程安排、智能体简史、架构组成与开放挑战",
+  "date": "2026-09-23",
+  "video": "DGI4vucR71w",
+  "end": "69:36",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture01.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Zaharia et al. \"The Shift from Models to Compound AI Systems.\" BAIR Blog (2024).",
+    "u": "https://bair.berkeley.edu/blog/2024/02/18/compound-ai-systems/",
+    "extra": false
+   },
+   {
+    "t": "Weng. \"LLM Powered Autonomous Agents.\" Lil'Log (2023).",
+    "u": "https://lilianweng.github.io/posts/2023-06-23-agent/",
+    "extra": false
+   },
+   {
+    "t": "Kapoor et al. \"AI Agents That Matter.\" TMLR (2025).",
+    "u": "https://arxiv.org/abs/2407.01502",
+    "extra": false
+   }
+  ],
+  "pages": 71
+ },
+ {
+  "n": 2,
+  "group": "课程基础|Foundations",
+  "zh": "给构建者的大语言模型",
+  "en": "LLMs for Builders",
+  "sub": "解码、注意力与上下文长度、训练流程、推理扩展与上下文工程",
+  "date": "2026-09-28",
+  "video": "Vr1NzH8bT44",
+  "end": "77:53",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture02.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Vaswani et al. \"Attention Is All You Need.\" NeurIPS (2017).",
+    "u": "https://arxiv.org/abs/1706.03762",
+    "extra": false
+   },
+   {
+    "t": "Katharopoulos et al. \"Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention.\" ICML (2020).",
+    "u": "https://arxiv.org/abs/2006.16236",
+    "extra": false
+   },
+   {
+    "t": "Rajasekaran et al. \"Effective Context Engineering for AI Agents.\" Anthropic (2025).",
+    "u": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+    "extra": false
+   }
+  ],
+  "pages": 176
+ },
+ {
+  "n": 3,
+  "group": "核心组件|Building blocks",
+  "zh": "检索增强生成（RAG）",
+  "en": "Retrieval-Augmented Generation",
+  "sub": "索引、BM25 与稠密检索、重排、ColBERT、智能体式 RAG",
+  "date": "2026-09-30",
+  "video": "psLc-46GqY0",
+  "end": "76:31",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture03.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Lewis et al. \"Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks.\" NeurIPS (2020).",
+    "u": "https://arxiv.org/abs/2005.11401",
+    "extra": false
+   },
+   {
+    "t": "Karpukhin et al. \"Dense Passage Retrieval for Open-Domain Question Answering.\" EMNLP (2020).",
+    "u": "https://arxiv.org/abs/2004.04906",
+    "extra": false
+   },
+   {
+    "t": "Khattab & Zaharia. \"ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT.\" SIGIR (2020).",
+    "u": "https://arxiv.org/abs/2004.12832",
+    "extra": false
+   }
+  ],
+  "pages": 63
+ },
+ {
+  "n": 4,
+  "group": "核心组件|Building blocks",
+  "zh": "工具使用与函数调用",
+  "en": "Tool Use & Function Calling",
+  "sub": "Toolformer、Gorilla、MCP、工具评测与失败模式",
+  "date": "2026-10-05",
+  "video": "s0S38lz6O7M",
+  "end": "79:16",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture04.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Schick et al. \"Toolformer: Language Models Can Teach Themselves to Use Tools.\" NeurIPS (2023).",
+    "u": "https://arxiv.org/abs/2302.04761",
+    "extra": false
+   },
+   {
+    "t": "Patil et al. \"Gorilla: Large Language Model Connected with Massive APIs.\" NeurIPS (2024).",
+    "u": "https://arxiv.org/abs/2305.15334",
+    "extra": false
+   },
+   {
+    "t": "Model Context Protocol Specification, revision 2025-06-18. modelcontextprotocol.io (2025).",
+    "u": "https://modelcontextprotocol.io/specification/2025-06-18",
+    "extra": false
+   }
+  ],
+  "pages": 68
+ },
+ {
+  "n": 5,
+  "group": "框架与设计|Frameworks & design",
+  "zh": "框架与编排",
+  "en": "Frameworks & Orchestration",
+  "sub": "DSPy、LangGraph、开源执行框架与可观测性",
+  "date": "2026-10-07",
+  "video": "q0Q-Hy8TTps",
+  "end": "77:14",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture05.pdf",
+  "code": "https://github.com/cs329z/lecture5-frameworks",
+  "readings": [
+   {
+    "t": "Khattab et al. \"DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines.\" ICLR (2024).",
+    "u": "https://arxiv.org/abs/2310.03714",
+    "extra": false
+   },
+   {
+    "t": "LangChain. \"LangGraph Overview.\" LangChain Docs.",
+    "u": "https://docs.langchain.com/oss/python/langgraph/overview",
+    "extra": false
+   },
+   {
+    "t": "Arena.ai. \"HarnessTax: How Much Does the Harness Matter for Coding Agents?\" Arena Blog (2026).",
+    "u": "https://arena.ai/blog/coding-agents-harness-tax",
+    "extra": false
+   }
+  ],
+  "pages": 132
+ },
+ {
+  "n": 6,
+  "group": "框架与设计|Frameworks & design",
+  "zh": "智能体设计模式",
+  "en": "Agent Design Patterns & Scaffolds",
+  "sub": "五种工作流、ReAct、CodeAct 与上下文管理",
+  "date": "2026-10-12",
+  "video": "JC_pLC5EX_w",
+  "end": "76:51",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture06.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Yao et al. \"ReAct: Synergizing Reasoning and Acting in Language Models.\" ICLR (2023).",
+    "u": "https://arxiv.org/abs/2210.03629",
+    "extra": false
+   },
+   {
+    "t": "Schluntz & Zhang. \"Building Effective AI Agents.\" Anthropic (2024).",
+    "u": "https://www.anthropic.com/engineering/building-effective-agents",
+    "extra": false
+   },
+   {
+    "t": "LangChain. \"Context Engineering.\" LangChain Blog (2025).",
+    "u": "https://www.langchain.com/blog/context-engineering-for-agents",
+    "extra": false
+   },
+   {
+    "t": "Shinn et al. \"Reflexion: Language Agents with Verbal Reinforcement Learning.\" NeurIPS (2023).",
+    "u": "https://arxiv.org/abs/2303.11366",
+    "extra": true
+   },
+   {
+    "t": "Wang et al. \"Executable Code Actions Elicit Better LLM Agents.\" ICML (2024).",
+    "u": "https://arxiv.org/abs/2402.01030",
+    "extra": true
+   }
+  ],
+  "pages": 86
+ },
+ {
+  "n": 7,
+  "group": "记忆与多智能体|Memory & multi-agent",
+  "zh": "智能体记忆架构",
+  "en": "Agent Memory Architectures",
+  "sub": "四类记忆、MemGPT、反思整合与记忆维护",
+  "date": "2026-10-14",
+  "video": "qh5tP6PBZ6U",
+  "end": "78:55",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture07.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Sumers et al. \"Cognitive Architectures for Language Agents.\" TMLR (2024).",
+    "u": "https://arxiv.org/abs/2309.02427",
+    "extra": false
+   },
+   {
+    "t": "Packer et al. \"MemGPT: Towards LLMs as Operating Systems.\" arXiv (2023).",
+    "u": "https://arxiv.org/abs/2310.08560",
+    "extra": false
+   },
+   {
+    "t": "Park et al. \"Generative Agents: Interactive Simulacra of Human Behavior.\" UIST (2023).",
+    "u": "https://arxiv.org/abs/2304.03442",
+    "extra": false
+   }
+  ],
+  "pages": 103
+ },
+ {
+  "n": 8,
+  "group": "记忆与多智能体|Memory & multi-agent",
+  "zh": "多智能体系统",
+  "en": "Multi-Agent Systems",
+  "sub": "编排模式、交接与 A2A、协作设施和失败原因",
+  "date": "2026-10-19",
+  "video": "TlX_ft_PQIM",
+  "end": "78:51",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture08.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Wu et al. \"AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation.\" COLM (2024).",
+    "u": "https://arxiv.org/abs/2308.08155",
+    "extra": false
+   },
+   {
+    "t": "Cemri et al. \"Why Do Multi-Agent LLM Systems Fail?\" NeurIPS Datasets & Benchmarks (2025).",
+    "u": "https://arxiv.org/abs/2503.13657",
+    "extra": false
+   },
+   {
+    "t": "Kim et al. \"Towards a Science of Scaling Agent Systems.\" arXiv (2025).",
+    "u": "https://arxiv.org/abs/2512.08296",
+    "extra": false
+   }
+  ],
+  "pages": 92
+ },
+ {
+  "n": 9,
+  "group": "优化|Optimization",
+  "zh": "智能体优化",
+  "en": "Optimization",
+  "sub": "MIPROv2、GEPA、SFT、GRPO 与在策略蒸馏",
+  "date": "2026-10-21",
+  "video": "e_m99aR7_3Q",
+  "end": "80:34",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture09.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Agrawal et al. \"GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning.\" ICLR (2026).",
+    "u": "https://arxiv.org/abs/2507.19457",
+    "extra": false
+   },
+   {
+    "t": "Opsahl-Ong et al. \"Optimizing Instructions and Demonstrations for Multi-Stage Language Model Programs.\" EMNLP (2024).",
+    "u": "https://arxiv.org/abs/2406.11695",
+    "extra": false
+   },
+   {
+    "t": "Shao et al. \"DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models.\" arXiv (2024).",
+    "u": "https://arxiv.org/abs/2402.03300",
+    "extra": false
+   }
+  ],
+  "pages": 125
+ },
+ {
+  "n": 10,
+  "group": "嘉宾讲座|Guest lecture",
+  "zh": "Terminal-Bench",
+  "en": "Terminal-Bench",
+  "sub": "Ryan Marten、Alex Shaw：终端任务基准的设计",
+  "date": "2026-10-26",
+  "video": "7GW-9ug2nvw",
+  "end": "73:24",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture10.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Terminal-Bench project site (leaderboard, tasks, and harness).",
+    "u": "https://www.tbench.ai/",
+    "extra": false
+   },
+   {
+    "t": "Merrill et al. \"Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in Command Line Interfaces.\" ICLR (2026).",
+    "u": "https://arxiv.org/abs/2601.11868",
+    "extra": false
+   }
+  ],
+  "pages": 64
+ },
+ {
+  "n": 11,
+  "group": "数据|Data",
+  "zh": "智能体需要什么数据",
+  "en": "What Data Do Agents Need?",
+  "sub": "轨迹、示范与反馈、数据飞轮和合成数据",
+  "date": "2026-10-28",
+  "video": "HbgZFwWj4vY",
+  "end": "84:38",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture11.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Shankar. \"Data Flywheels for LLM Applications.\" (2024).",
+    "u": "https://www.sh-reya.com/blog/ai-engineering-flywheel/",
+    "extra": false
+   },
+   {
+    "t": "Tan et al. \"Large Language Models for Data Annotation and Synthesis: A Survey.\" EMNLP (2024).",
+    "u": "https://aclanthology.org/2024.emnlp-main.54/",
+    "extra": true
+   }
+  ],
+  "pages": 75
+ },
+ {
+  "n": 12,
+  "group": "数据|Data",
+  "zh": "数据选择与质量",
+  "en": "Data Selection & Quality",
+  "sub": "筛选策略、标注实践、从轨迹构建数据集",
+  "date": "2026-11-02",
+  "video": "y2cwbmOy12U",
+  "end": "74:58",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture12.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Yang et al. \"SWE-smith: Scaling Data for Software Engineering Agents.\" NeurIPS D&B (2025).",
+    "u": "https://arxiv.org/abs/2504.21798",
+    "extra": false
+   },
+   {
+    "t": "Shankar et al. \"Who Validates the Validators? Aligning LLM-Assisted Evaluation with Human Preferences.\" UIST (2024).",
+    "u": "https://arxiv.org/abs/2404.12272",
+    "extra": false
+   },
+   {
+    "t": "Zhou et al. \"LIMA: Less Is More for Alignment.\" NeurIPS (2023).",
+    "u": "https://arxiv.org/abs/2305.11206",
+    "extra": true
+   }
+  ],
+  "pages": 70
+ },
+ {
+  "n": 13,
+  "group": "评测|Evaluation",
+  "zh": "评测基础与基准设计",
+  "en": "Evaluation Fundamentals & Benchmark Design",
+  "sub": "四元组框架、好基准的性质与可靠性",
+  "date": "2026-11-04",
+  "video": "_iVIugwpiUI",
+  "end": "81:06",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture13.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Zhu et al. \"Establishing Best Practices for Building Rigorous Agentic Benchmarks.\" (2025).",
+    "u": "https://arxiv.org/abs/2507.02825",
+    "extra": false
+   },
+   {
+    "t": "Press. \"How to Build Good Language Modeling Benchmarks.\" (2024).",
+    "u": "https://ofir.io/How-to-Build-Good-Language-Modeling-Benchmarks/",
+    "extra": true
+   },
+   {
+    "t": "Polo et al. \"tinyBenchmarks: Evaluating LLMs with Fewer Examples.\" ICML (2024).",
+    "u": "https://arxiv.org/abs/2402.14992",
+    "extra": true
+   }
+  ],
+  "pages": 71
+ },
+ {
+  "n": 14,
+  "group": "评测|Evaluation",
+  "zh": "对谈吴恩达",
+  "en": "Fireside Chat with Andrew Ng",
+  "sub": "误差分析、智能体工作流与学习 AI 的建议",
+  "date": "2026-11-09",
+  "video": "aDHf1r6ZZRA",
+  "end": "70:51",
+  "slides": null,
+  "code": null,
+  "readings": [],
+  "pages": 0
+ },
+ {
+  "n": 15,
+  "group": "评测|Evaluation",
+  "zh": "大模型评审与评测设施",
+  "en": "LLM-as-Judge & Evaluation Infrastructure",
+  "sub": "评分器类型、评审偏差、pass@k 与 pass^k",
+  "date": "2026-11-11",
+  "video": "J61-q-mk9y0",
+  "end": "79:57",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture15.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Grace et al. \"Demystifying Evals for AI Agents.\" Anthropic (2026).",
+    "u": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+    "extra": false
+   },
+   {
+    "t": "Zheng et al. \"Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena.\" NeurIPS (2023).",
+    "u": "https://arxiv.org/abs/2306.05685",
+    "extra": false
+   },
+   {
+    "t": "Ryan et al. \"AutoMetrics: Approximate Human Judgements with Automatically Generated Evaluators.\" ICLR (2026).",
+    "u": "https://arxiv.org/abs/2512.17267",
+    "extra": false
+   },
+   {
+    "t": "Zhu et al. \"AutoLibra: Agent Metric Induction from Open-Ended Human Feedback.\" ICLR (2026).",
+    "u": "https://openreview.net/forum?id=4BjGVZ7Bxn",
+    "extra": true
+   }
+  ],
+  "pages": 88
+ },
+ {
+  "n": 16,
+  "group": "评测|Evaluation",
+  "zh": "SWE-bench 的诞生与演进",
+  "en": "Guest Lecture: SWE-bench",
+  "sub": "Carlos Jimenez、Alexander Wettig：代码能力评测",
+  "date": "2026-11-16",
+  "video": "heiGKFgvJvk",
+  "end": "82:15",
+  "slides": null,
+  "code": null,
+  "readings": [
+   {
+    "t": "Jimenez et al. \"SWE-bench: Can Language Models Resolve Real-World GitHub Issues?\" ICLR (2024).",
+    "u": "https://arxiv.org/abs/2310.06770",
+    "extra": false
+   }
+  ],
+  "pages": 0
+ },
+ {
+  "n": 17,
+  "group": "安全|Safety",
+  "zh": "智能体安全与护栏",
+  "en": "Agent Safety & Guardrails",
+  "sub": "隐私、提示注入、红队、沙箱与人在回路",
+  "date": "2026-11-18",
+  "video": "svGRZtwuUs4",
+  "end": "77:05",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture17.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Shao et al. \"PrivacyLens: Evaluating Privacy Norm Awareness of LMs in Action.\" NeurIPS D&B (2024).",
+    "u": "https://arxiv.org/abs/2409.00138",
+    "extra": false
+   },
+   {
+    "t": "Zhang & Yang. \"Searching for Privacy Risks in LLM Agents via Simulation.\" arXiv (2025).",
+    "u": "https://arxiv.org/abs/2508.10880",
+    "extra": false
+   },
+   {
+    "t": "Li. \"Agentic LLMs as Powerful Deanonymizers.\" arXiv (2026).",
+    "u": "https://arxiv.org/abs/2601.05918",
+    "extra": false
+   },
+   {
+    "t": "Wen et al. \"Contextualized Privacy Defense for LLM Agents.\" arXiv (2026).",
+    "u": "https://arxiv.org/abs/2603.02983",
+    "extra": true
+   },
+   {
+    "t": "OpenAI. \"Understanding Prompt Injections: A Frontier Security Challenge.\" (2025).",
+    "u": "https://openai.com/index/prompt-injections/",
+    "extra": true
+   },
+   {
+    "t": "Anthropic. \"Anthropic's Responsible Scaling Policy.\" (2023).",
+    "u": "https://www.anthropic.com/news/anthropics-responsible-scaling-policy",
+    "extra": true
+   }
+  ],
+  "pages": 64
+ },
+ {
+  "n": 18,
+  "group": "编码与主动智能体|Coding & proactive agents",
+  "zh": "编码智能体",
+  "en": "Coding & Software Agents",
+  "sub": "SWE-agent、Claude Code、OpenHands 与脚手架",
+  "date": "2026-11-30",
+  "video": "kx6314HoVPI",
+  "end": "82:26",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture18.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Yang et al. \"SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering.\" NeurIPS (2024).",
+    "u": "https://arxiv.org/abs/2405.15793",
+    "extra": false
+   },
+   {
+    "t": "Wang et al. \"OpenHands: An Open Platform for AI Software Developers.\" ICLR (2025).",
+    "u": "https://arxiv.org/abs/2407.16741",
+    "extra": false
+   },
+   {
+    "t": "Anthropic. \"Claude Code: Best Practices for Agentic Coding.\" (2025).",
+    "u": "https://www.anthropic.com/engineering/claude-code-best-practices",
+    "extra": true
+   },
+   {
+    "t": "Young. \"Effective Harnesses for Long-Running Agents.\" Anthropic (2025).",
+    "u": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+    "extra": true
+   }
+  ],
+  "pages": 84
+ },
+ {
+  "n": 19,
+  "group": "编码与主动智能体|Coding & proactive agents",
+  "zh": "主动式智能体",
+  "en": "Proactive Agents",
+  "sub": "通用用户模型、下一步动作预测与介入时机",
+  "date": "2026-12-02",
+  "video": "qGPH0rxoBwE",
+  "end": "62:10",
+  "slides": "https://web.stanford.edu/class/cs329z/slides/lecture19.pdf",
+  "code": null,
+  "readings": [
+   {
+    "t": "Shaikh et al. \"Creating General User Models from Computer Use.\" UIST (2025).",
+    "u": "https://arxiv.org/abs/2505.10831",
+    "extra": false
+   },
+   {
+    "t": "Shaikh et al. \"Learning Next Action Predictors from Human-Computer Interaction.\" arXiv (2026).",
+    "u": "https://arxiv.org/abs/2603.05923",
+    "extra": true
+   },
+   {
+    "t": "Steinberger. \"OpenClaw: Open-source proactive AI agent.\" (2025).",
+    "u": "https://github.com/openclaw/openclaw",
+    "extra": true
+   }
+  ],
+  "pages": 59
+ }
+]

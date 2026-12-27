@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Stanford CS329Z Fall 2026「Engineering AI Agents」双语图文学习笔记。课件原图、带时间码的逐段讲解和笔者注。">
+  <meta name="color-scheme" content="light">
+  <meta property="og:title" content="CS329Z · 智能体工程学习笔记">
+  <meta property="og:description" content="{{COUNT}} 讲双语图文笔记，从 RAG、工具与记忆到优化、评测和安全。">
+  <meta property="og:url" content="https://frank-1150.github.io/cs329z-study-notes/">
+  <title>CS329Z · 智能体工程学习笔记</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #25231f;
+      --muted: #665f56;
+      --paper: #faf8f2;
+      --white: #fffdf8;
+      --rule: #ddd6cb;
+      --accent: #942c26;
+      --accent-dark: #76211c;
+      --mono: ui-monospace, "SF Mono", Consolas, monospace;
+      --sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --serif: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.65 var(--sans); }
+    a { color: var(--accent); text-underline-offset: .23em; }
+    a:hover { color: var(--accent-dark); }
+    a:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; }
+    .shell { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
+    .skip { position: absolute; left: 12px; top: -120px; padding: 8px 14px; background: var(--white); z-index: 3; }
+    .skip:focus { top: 12px; }
+    .header { border-bottom: 1px solid var(--rule); }
+    .bar, .brand, .header-links, .actions, .footer, .index-heading { display: flex; align-items: center; }
+    .bar { min-height: 66px; justify-content: space-between; gap: 16px; }
+    .brand { gap: 10px; font-weight: 760; text-decoration: none; color: var(--ink); white-space: nowrap; }
+    .brand-mark { background: var(--accent); color: #fff; border-radius: 5px; font: 700 12px/1 var(--mono); padding: 9px 8px; }
+    .header-links { gap: 22px; font-size: 14px; }
+    .header-links a { text-decoration: none; }
+    .header-links .course { color: var(--muted); }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border: 1px solid var(--accent); border-radius: 6px; font: 690 14px/1.4 var(--sans); text-decoration: none; white-space: nowrap; }
+    .button.primary { background: var(--accent); color: white; }
+    .button.primary:hover { background: var(--accent-dark); }
+    .button.secondary:hover { background: #f4e7e3; }
+    .button svg { width: 16px; height: 16px; flex: none; }
+    .hero { padding: 74px 0 64px; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: center; gap: clamp(30px, 7vw, 92px); }
+    .kicker, .eyebrow { margin: 0; color: var(--accent); font: 670 12px/1.5 var(--mono); letter-spacing: .09em; }
+    h1 { font: 720 clamp(42px, 6.25vw, 76px)/1.11 var(--serif); margin: 16px 0 14px; letter-spacing: -.05em; }
+    .subtitle { margin: 0 0 16px; font: 400 clamp(18px, 2.3vw, 25px)/1.35 var(--serif); color: var(--muted); }
+    .intro { margin: 0; max-width: 35em; color: var(--muted); font-size: 16px; }
+    .actions { gap: 10px; margin-top: 28px; flex-wrap: wrap; }
+    .example { border: 1px solid var(--rule); background: var(--white); border-radius: 10px; overflow: hidden; box-shadow: 0 12px 28px #3521120b; }
+    .example > div { padding: 20px 22px; }
+    .example header { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--rule); padding: 12px 22px; color: var(--muted); background: #f5efe4; font: 600 11px/1.4 var(--mono); letter-spacing: .05em; }
+    .example h2 { margin: 7px 0 8px; font: 720 24px/1.35 var(--serif); }
+    .example p { font-size: 14px; color: var(--muted); margin: 0 0 16px; }
+    .example a { font-size: 14px; font-weight: 690; }
+    .index { border-top: 1px solid var(--rule); padding: 33px 0 52px; }
+    .index-heading { align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 18px; }
+    .index-heading h2 { margin: 0; font: 730 31px/1.25 var(--serif); letter-spacing: -.02em; }
+    .index-heading p { margin: 0; color: var(--muted); font-size: 14px; }
+    .group { display: grid; grid-template-columns: minmax(115px, .33fr) minmax(0, 1fr); border-top: 1px solid var(--rule); }
+    .group h3 { margin: 0; padding: 23px 16px 10px 0; color: var(--muted); font-size: 14px; font-weight: 700; }
+    .group h3 span { display: block; font: 520 12px/1.4 var(--mono); margin-top: 4px; }
+    .group ol { margin: 0; padding: 0; list-style: none; min-width: 0; }
+    .group li + li { border-top: 1px solid var(--rule); }
+    .lesson { display: grid; grid-template-columns: 3ch minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 17px 12px 17px 0; color: var(--ink); text-decoration: none; }
+    .lesson.todo { color: var(--muted); }
+    .lesson.todo .number { color: var(--muted); }
+    .lesson.todo:hover { color: var(--muted); }
+    .lesson:not(.todo):hover { color: var(--accent); }
+    .lesson time, .number { color: var(--accent); font: 650 15px/1.5 var(--mono); }
+    .lesson strong { display: block; font: 710 19px/1.45 var(--serif); }
+    .lesson small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+    .lesson .read { color: var(--accent); font-weight: 660; font-size: 13px; white-space: nowrap; }
+    .footer { justify-content: space-between; align-items: baseline; gap: 18px; border-top: 1px solid var(--rule); padding: 23px 0 38px; font-size: 13px; color: var(--muted); }
+    .footer p { margin: 0; }
+    .footer a { white-space: nowrap; }
+    @media (max-width: 760px) {
+      .shell { width: calc(100% - 36px); }
+      .hero { grid-template-columns: 1fr; gap: 28px; padding: 43px 0 37px; }
+      .group { grid-template-columns: 1fr; }
+      .group h3 { padding-top: 13px; display: flex; align-items: baseline; gap: 8px; }
+      .group h3 span { margin-top: 0; }
+      .lesson { gap: 11px; padding: 12px 0; }
+      .lesson strong { font-size: 17px; }
+      .header-links { gap: 12px; }
+      .header-links .course { display: none; }
+      .footer { flex-wrap: wrap; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#lessons">跳到课程目录</a>
+  <header class="header">
+    <nav class="shell bar" aria-label="主导航">
+      <a class="brand" href="./"><span class="brand-mark">CS</span> CS329Z 笔记</a>
+      <div class="header-links">
+        <a class="course" href="https://cs329z.stanford.edu/">官方课程 ↗</a>
+        <a class="button secondary" href="https://github.com/frank-1150/cs329z-study-notes" aria-label="前往 GitHub 仓库点 Star">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linejoin="round" d="m12 3 2.75 5.57 6.15.9-4.45 4.34 1.05 6.13L12 17.05l-5.5 2.89 1.05-6.13L3.1 9.47l6.15-.9L12 3Z"/></svg>
+          Star on GitHub
+        </a>
+      </div>
+    </nav>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="home-title">
+      <div>
+        <p class="kicker" lang="en">STANFORD CS329Z / FALL 2026</p>
+        <h1 id="home-title">智能体工程<br>学习笔记</h1>
+        <p class="subtitle" lang="en">Engineering AI Agents</p>
+        <p class="intro">不看录像也能跟完整门课。每讲按课堂顺序逐段转述讲解和问答，课件图放在对应段落旁，时间码可以跳回录像。</p>
+        <div class="actions"><a class="button primary" href="#lessons">浏览 {{COUNT}} 讲笔记 ↓</a></div>
+      </div>
+      <aside class="example" aria-labelledby="example-title">
+        <header><span>课堂片段</span><span lang="en">LECTURE 08 · 10:38</span></header>
+        <div>
+          <div class="eyebrow">MULTI-AGENT SYSTEMS</div>
+          <h2 id="example-title">智能体越多越好吗？</h2>
+          <p>同一套系统在金融分析上提升明显，换到步骤紧密依赖的任务却大幅下降。讲者用 Google 的对照实验说明什么时候该拆、什么时候一个就够。</p>
+          <a href="./cs329z_lecture08.html#t638">查看课件、讲解和笔者注 →</a>
+        </div>
+      </aside>
+    </section>
+    <section class="index" id="lessons" aria-labelledby="index-title">
+      <div class="index-heading">
+        <h2 id="index-title">课程目录</h2>
+        <p>中文 · English · 中英对照</p>
+      </div>
+      {{GROUPS}}
+    </section>
+    <footer class="footer">
+      <p>本项目为独立学习笔记，与 Stanford 无官方关联。原课件、录像与其中引用的材料归各自权利人所有。<br>课程原始资料见 <a href="https://cs329z.stanford.edu/">Stanford CS329Z</a>，录像由 Stanford Online 发布。另见 <a href="https://frank-1150.github.io/cs336-study-notes/">CS336 学习笔记</a>。</p>
+      <a href="https://github.com/frank-1150/cs329z-study-notes">GitHub 仓库 ↗</a>
+    </footer>
+  </main>
+</body>
+</html>
