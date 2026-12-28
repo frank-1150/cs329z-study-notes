@@ -20,7 +20,7 @@ export function parse(n) {
   if (!fs.existsSync(dir)) return null;
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.md')).sort();
   if (!files.length) return null;
-  const err = [], L = { head: {}, sections: [], takeaways: [], glossary: [], sources: [], err };
+  const err = [], cellFile = path.join(dir, 'cells.json'), L = { cells: fs.existsSync(cellFile) ? JSON.parse(fs.readFileSync(cellFile, 'utf8')) : {}, head: {}, sections: [], takeaways: [], glossary: [], sources: [], err };
   let sec = null, para = null, field = null, tail = null;
   const setField = (o, k, v) => { if (o[k] !== undefined) err.push(`重复字段 ${k}: ${v.slice(0, 40)}`); o[k] = v; field = [o, k]; };
   for (const f of files) for (const [i, raw] of fs.readFileSync(path.join(dir, f), 'utf8').split(/\r?\n/).entries()) {
@@ -39,7 +39,7 @@ export function parse(n) {
       if (p.length < 2) err.push(`${at} ${tail} 缺少分隔符`);
       L[tail].push(p); continue;
     }
-    if ((m = line.match(/^\[\[(slide|frame) ([\d, ]+)\]\]\s*$/))) {
+    if ((m = line.match(/^\[\[(slide|frame|cell) ([\d, ]+)\]\]\s*$/))) {
       if (!sec) { err.push(`${at} 图片在小节之外`); continue; }
       sec.items.push({ type: m[1], nums: m[2].split(',').map(x => +x), at }); field = null; continue;
     }
@@ -47,7 +47,7 @@ export function parse(n) {
       if (!sec) { err.push(`${at} 段落在小节之外`); continue; }
       para = { type: 'p', t: secs(m[1]), at }; sec.items.push(para); field = null; continue;
     }
-    if ((m = line.match(/^(title-zh|title-en|speaker|tldr-zh|tldr-en|omit-slides):\s*(.*)$/)) && !sec) { setField(L.head, m[1], m[2]); continue; }
+    if ((m = line.match(/^(title-zh|title-en|speaker|tldr-zh|tldr-en|omit-slides|en-source):\s*(.*)$/)) && !sec) { setField(L.head, m[1], m[2]); continue; }
     if ((m = line.match(/^(zh|en):\s*(.*)$/)) && para) { setField(para, m[1], m[2]); continue; }
     if ((m = line.match(/^note-(zh|en):\s*(.*)$/)) && sec) {
       let nt = sec.items.at(-1);
@@ -111,12 +111,20 @@ function check(n, L) {
       if (it.type === 'p') { paras.push(it); for (const k of ['zh', 'en']) if (!it[k]?.trim()) E.push(`${it.at} 缺少 ${k}`); }
       if (it.type === 'note') for (const k of ['zh', 'en']) if (!it[k]?.trim()) E.push(`${it.at} 笔者注缺少 ${k}`);
       if (it.type === 'slide') for (const x of it.nums) { if (!x || x > total) E.push(`${it.at} 课件页 ${x} 不存在`); if (used.has(x)) Wn.push(`${it.at} 课件页 ${x} 重复使用`); used.set(x, 1); if (!fs.existsSync(path.join(ROOT, S, String(x).padStart(3, '0') + '.webp'))) E.push(`${it.at} 缺少图片文件 ${S}/${String(x).padStart(3, '0')}.webp`); }
+      if (it.type === 'cell') for (const x of it.nums) if (!L.cells[x]) E.push(`${it.at} 演示单元 ${x} 不存在`);
       if (it.type === 'frame') for (const x of it.nums) if (![1, 2, 3].includes(x)) E.push(`${it.at} 课堂画面只有 1–3`);
       const all = (it.zh || '') + (it.en || '');
       if (/[\uac00-\ud7af]/.test(all)) E.push(`${it.at} 含韩文`);
       if (it.zh && !/[\u4e00-\u9fff]/.test(it.zh)) E.push(`${it.at} zh 没有中文`);
       if (it.en && /[\u4e00-\u9fff]/.test(it.en)) Wn.push(`${it.at} en 含中文`);
     }
+  }
+  const caps = L.head['en-source'] === 'captions';
+  if (caps && process.env.KO_DIR) {
+    const f = path.join(process.env.KO_DIR, 'l' + pad(n), 'en_full.txt'), norm = s => s.replace(/\s+/g, ' ').trim();
+    const a = norm(paras.map(p => p.en).join(' ')).split(' '), b = norm(fs.readFileSync(f, 'utf8')).split(' ');
+    const k = b.findIndex((w, i) => w !== a[i]);
+    if (k >= 0 || a.length !== b.length) E.push(`英文原字幕与来源不一致，首处差异在第 ${k} 词: 笔记「${a.slice(Math.max(0, k - 4), k + 8).join(' ')}」 来源「${b.slice(Math.max(0, k - 4), k + 8).join(' ')}」`);
   }
   const om = new Set(); for (const m of (L.head['omit-slides'] || '').replace(/[（(][^）)]*[）)]/g, '').matchAll(/(\d+)(?:\s*[-–]\s*(\d+))?/g)) for (let i = +m[1]; i <= +(m[2] || m[1]); i++) om.add(i);
   const miss = []; for (let i = 1; i <= total; i++) if (!used.has(i) && !om.has(i)) miss.push(i);
@@ -131,7 +139,7 @@ function check(n, L) {
       const a = paras[i].t, b = paras[i + 1]?.t ?? 1e9, src = ko.filter(k => k.t >= a && k.t < b).map(k => k.x).join('');
       const r = (paras[i].zh || '').length / Math.max(1, src.length), w = (paras[i].en || '').split(/\s+/).length / Math.max(1, src.length);
       if (src.length > 80 && r < 0.5) { bad++; Wn.push(`${paras[i].at} 中文偏短（${(paras[i].zh || '').length} 字 / 底稿 ${src.length} 字符，比例 ${r.toFixed(2)}），检查是否漏内容`); }
-      if (src.length > 80 && w < 0.22) Wn.push(`${paras[i].at} 英文偏短（比例 ${w.toFixed(2)}）`);
+      if (!caps && src.length > 80 && w < 0.22) Wn.push(`${paras[i].at} 英文偏短（比例 ${w.toFixed(2)}）`);
       if (src.length > 900) Wn.push(`${paras[i].at} 一段覆盖了 ${src.length} 字符，考虑拆分`);
     }
     if (ko.length && paras.length && paras[0].t > ko[0].t) E.push('开头没有覆盖');
@@ -147,19 +155,27 @@ function page(n, L, have) {
     const slide = kind === 'slide', src = slide ? `assets/slides/l${pad(n)}/${String(x).padStart(3, '0')}.webp` : `assets/frames/l${pad(n)}-${x}.webp`;
     const alt = slide ? `Lecture ${n} · Slide ${x}` : `Lecture ${n} · Classroom frame ${x}`;
     const cap = slide ? bi(`课件第 ${x} 页`, `Slide ${x}`) + (M.slides ? `<a href="${M.slides}#page=${x}" target="_blank" rel="noopener noreferrer">PDF ↗</a>` : '')
-      : bi(`课堂画面，约在录像 ${x * 25}% 处（YouTube 公开缩略图）`, `Classroom frame, about ${x * 25}% into the video (public YouTube thumbnail)`);
+      : bi('课堂画面（YouTube 公开缩略图，时间点未知）', 'Classroom frame (public YouTube thumbnail, exact time unknown)');
     return `<figure class="slide-figure"><button type="button" class="slide-trigger" aria-label="放大 / Enlarge"><img loading="lazy" decoding="async" width="${slide ? 1440 : 1280}" height="${slide ? 810 : 720}" src="${src}" alt="${alt}"></button><figcaption>${cap}</figcaption></figure>`;
+  };
+  const caps = L.head['en-source'] === 'captions';
+  const cell = (c, x, fold) => {
+    const clip = c.out.split('\n'), long = clip.length > 16 || c.out.length > 1500;
+    const pre = `<pre><code>${esc(c.out)}</code></pre>`;
+    const label = `${bi(fold ? '展开可复制的代码与完整输出' : '课堂演示代码与输出', fold ? 'Show copyable code and full output' : 'Demo code and output')} · cell ${x}`;
+    return `${fold ? `<details class="demo"><summary class="demo-label">${label}</summary>` : `<div class="demo"><div class="demo-label">${label}</div>`}<pre><code>${esc(c.code)}</code></pre>${c.img ? `<div class="demo-img"><img loading="lazy" src="${c.img}" width="${c.size[0]}" height="${c.size[1]}" alt="Cell ${x} output"></div>` : c.out ? (long ? `<details><summary>${bi(`展开输出（${clip.length} 行）`, `Show output (${clip.length} lines)`)}</summary>${pre}</details>` : pre.replace('<pre>', '<pre class="out">')) : ''}</${fold ? 'details' : 'div'}>`;
   };
   const starts = L.sections.map(s => s.items.find(i => i.type === 'p')?.t ?? 0);
   const end = secs(M.end);
   const N = L.sections.length;
   const secHtml = L.sections.map((s, i) => {
     const a = starts[i], b = starts[i + 1] ?? end;
-    const body = s.items.map(it => {
+    const body = s.items.map((it, i) => {
       if (it.type === 'slide' || it.type === 'frame') return `<div class="slides${it.nums.length > 1 ? ' multi' : ''}">${it.nums.map(x => img(it.type, x)).join('')}</div>`;
       if (it.type === 'note') return `<aside class="note"><div class="note-label">${bi('笔者注', 'EDITORIAL NOTE')}</div>${block(it.zh, 'zh')}${block(it.en, 'en')}</aside>`;
+      if (it.type === 'cell') return it.nums.map(x => cell(L.cells[x], x, s.items[i - 1]?.type === 'slide')).join('');
       const tm = `<a class="paragraph-time" href="${yt}&t=${it.t}s" target="_blank" rel="noopener noreferrer">${mmss(it.t)}</a>`;
-      return `<div class="speech-row" id="t${it.t}">${['zh', 'en'].map(l => block(it[l], l, 'sp').replace(/^(<div [^>]*>)/, '$1' + tm)).join('')}</div>`;
+      return `<div class="speech-row" id="t${it.t}">${['zh', 'en'].map(l => (l === 'en' && caps ? `<div class="en sp" lang="en"><p>${esc(it.en)}</p></div>` : block(it[l], l, 'sp')).replace(/^(<div [^>]*>)/, '$1' + tm)).join('')}</div>`;
     }).join('\n');
     return `<section class="chapter" id="s${i + 1}"><span class="number">${pad(i + 1)} / ${pad(N)}</span><h2 class="pair-title">${bi(inline(s.zh), inline(s.en))}</h2><div class="section-meta"><a href="${yt}&t=${a}s" target="_blank" rel="noopener noreferrer">▶ ${mmss(a)}–${mmss(b)}</a></div>${body}</section>`;
   }).join('\n');
@@ -184,12 +200,12 @@ ${L.sources.some(s => !seen.has(s[1])) ? `<li class="group-label">${bi('笔者�
 <main class="main" id="top"><header class="hero"><div class="kicker">Engineering AI Agents · Lecture ${n}</div><h1 class="pair-title">${bi(inline(tzh), inline(ten))}</h1>
 <div class="meta"><span>${esc(L.head.speaker)}</span><span>${M.date}</span><span>${bi(`${N} 节`, `${N} sections`)}</span><span>${bi(`录像 ${M.end}`, `Video ${M.end}`)}</span><span><a href="${yt}" target="_blank" rel="noopener noreferrer">${bi('录像', 'Video')} ↗</a></span>${M.slides ? `<span><a href="${M.slides}" target="_blank" rel="noopener noreferrer">${bi('课件 PDF', 'Slides PDF')} ↗</a></span>` : ''}</div>
 <div class="tldr">${block(L.head['tldr-zh'], 'zh').replace(/^<div class="zh /, '<div class="zh ')}${block(L.head['tldr-en'], 'en')}</div>
-<div class="intro">${bi('正文按课堂顺序逐段转述讲解与问答，去掉了口头语和重复。金色框是笔者注，不属于讲者原话。点时间码可跳回录像核对，点图片可放大。', 'The text follows the lecture paragraph by paragraph, with filler removed. Gold boxes are editorial notes, not the speaker’s words. Timestamps jump to the video; click an image to enlarge it.', 'p')}${bi('讲解依据社区整理的带时间码字幕（韩文译本）与官方课件互相核对写成，英文栏是转述，不是官方字幕原文。引用讲者原话前请回看录像。', 'Written from community time-coded subtitles (a Korean translation) checked against the official slides. The English column is a restatement, not the official captions; check the video before quoting the speaker.', 'p')}</div><p class="key-hint">${bi('快捷键：<kbd>J</kbd> / <kbd>K</kbd> 下一节、上一节，<kbd>←</kbd> / <kbd>→</kbd> 上一讲、下一讲', 'Shortcuts: <kbd>J</kbd> / <kbd>K</kbd> next or previous section, <kbd>←</kbd> / <kbd>→</kbd> previous or next lecture')}</p></header>
+<div class="intro">${bi('正文按课堂顺序逐段转述讲解与问答，去掉了口头语和重复。金色框是笔者注，不属于讲者原话。点时间码可跳回录像核对，点图片可放大。', 'The text follows the lecture paragraph by paragraph, with filler removed. Gold boxes are editorial notes, not the speaker’s words. Timestamps jump to the video; click an image to enlarge it.', 'p')}${caps ? bi('英文栏是官方英文字幕原文，保留口误和识别错误；中文据此译写，更正写在笔者注里。', 'The English column is the official captions verbatim, slips and caption errors included. The Chinese follows it; corrections appear in the notes.', 'p') : bi('本讲没有找到英文原字幕。讲解依据社区整理的韩文字幕与官方材料互相核对写成，英文栏是转述。引用讲者原话前请回看录像。', 'No English captions were available for this lecture. It was written from community Korean subtitles checked against official material, and the English column is a restatement. Check the video before quoting the speaker.', 'p')}</div><p class="key-hint">${bi('快捷键：<kbd>J</kbd> / <kbd>K</kbd> 下一节、上一节，<kbd>←</kbd> / <kbd>→</kbd> 上一讲、下一讲', 'Shortcuts: <kbd>J</kbd> / <kbd>K</kbd> next or previous section, <kbd>←</kbd> / <kbd>→</kbd> previous or next lecture')}</p></header>
 ${secHtml}
 <section class="tail" id="takeaways"><h2 class="pair-title">${bi('本讲核心要点', 'Key takeaways')}</h2><ol class="takeaways">${L.takeaways.map(t => `<li>${bi(inline(t[0]), inline(t[1] || ''))}</li>`).join('')}</ol></section>
 <section class="tail" id="glossary"><h2 class="pair-title">${bi('中英术语对照表', 'Bilingual glossary')}</h2><table class="glossary"><thead><tr><th>${bi('中文', 'Chinese')}</th><th>English</th><th>${bi('缩写', 'Abbreviation')}</th></tr></thead><tbody>${L.glossary.map(g => `<tr><td lang="zh-CN">${inline(g[0])}</td><td lang="en">${inline(g[1])}</td><td>${inline(g[2] || '—')}</td></tr>`).join('')}</tbody></table></section>
 <section class="tail" id="sources"><h2 class="pair-title">${bi('材料与参考', 'Sources and references')}</h2>${sources}${pager}
-<p class="footnote">${bi('本页为辅助学习的转述与解读，不是 Stanford 官方讲义。课件与视频内容归原作者所有。', 'A study aid, not official Stanford notes. Slides and video belong to their original authors.')} ${bi('字幕时间轴与韩文译文来自', 'Subtitle timing and Korean text from')} <a href="https://github.com/lpaiu-cs/stanford-korean-subtitles" target="_blank" rel="noopener noreferrer">lpaiu-cs/stanford-korean-subtitles</a> (MIT)。</p></section></main></div>
+<p class="footnote">${bi('本页为辅助学习的转述与解读，不是 Stanford 官方讲义。课件与视频内容归原作者所有。', 'A study aid, not official Stanford notes. Slides and video belong to their original authors.')} ${bi('字幕时间轴与韩文译文来自', 'Subtitle timing and Korean text from')} <a href="https://github.com/lpaiu-cs/stanford-korean-subtitles" target="_blank" rel="noopener noreferrer">lpaiu-cs/stanford-korean-subtitles</a> (MIT)。${caps ? `${bi('英文字幕由 Stanford Online 发布，文本取自', 'English captions by Stanford Online, via')} <a href="https://github.com/christpor/stanford-cs329z-agent-course" target="_blank" rel="noopener noreferrer">christpor/stanford-cs329z-agent-course</a>。` : ''}${Object.keys(L.cells).length ? `${bi('演示代码来自', 'Demo code from')} <a href="https://github.com/cs329z/lecture5-frameworks" target="_blank" rel="noopener noreferrer">cs329z/lecture5-frameworks</a> (MIT, © 2026 cs329z)。` : ''}</p></section></main></div>
 <a class="backtop" href="#top" aria-label="回到顶部 / Back to top">↑</a><dialog id="image-dialog"><div class="dialogbar"><span class="zoom-label"></span><button type="button">✕</button></div><img alt=""></dialog><script src="assets/lecture.js"></script></body></html>
 `;
 }
