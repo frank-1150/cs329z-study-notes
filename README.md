@@ -28,9 +28,9 @@ Stanford CS329Z **Engineering AI Agents**（Fall 2026，Diyi Yang、Michael Ryan
 
 ## 内容怎么来的
 
-- **英文栏**：第 1–10、13、14、17–19 讲是官方英文字幕原文（Stanford Online 发布，文本取自 [christpor/stanford-cs329z-agent-course](https://github.com/christpor/stanford-cs329z-agent-course)），保留口误和识别错误。第 15、16 讲没有找到英文原文，英文栏是转述。
-- **中文讲解**：先依据带时间码的韩文字幕（[lpaiu-cs/stanford-korean-subtitles](https://github.com/lpaiu-cs/stanford-korean-subtitles)，MIT）和官方课件写成，有英文原文的讲次再逐段对照校正。去掉了口头语和重复，不是逐词直译。
-- **课件图**：来自课程官网发布的 PDF。第 14、16 讲官网没有课件，用的是 YouTube 公开缩略图里的课堂画面。
+- **英文栏**：官方英文字幕原文，由 Stanford Online 发布，保留口误和识别错误。第 15、16 讲直接取自 YouTube 字幕，其余取自 [christpor/stanford-cs329z-agent-course](https://github.com/christpor/stanford-cs329z-agent-course)。
+- **中文讲解**：先依据带时间码的韩文字幕（[lpaiu-cs/stanford-korean-subtitles](https://github.com/lpaiu-cs/stanford-korean-subtitles)，MIT）和官方课件写成，再对照英文原文逐段校正。去掉了口头语和重复，不是逐词直译。
+- **图片**：课件图来自课程官网发布的 PDF，另有少量录像截图。第 14、16 讲官网没有课件。
 - **第 5 讲演示代码**：来自讲师公开的 [cs329z/lecture5-frameworks](https://github.com/cs329z/lecture5-frameworks)（MIT，© 2026 cs329z），输出是 notebook 存档的结果。
 - **笔者注**：补充推导、背景和勘误，不属于讲者原话。
 

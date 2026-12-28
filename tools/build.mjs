@@ -43,6 +43,10 @@ export function parse(n) {
       if (!sec) { err.push(`${at} 图片在小节之外`); continue; }
       sec.items.push({ type: m[1], nums: m[2].split(',').map(x => +x), at }); field = null; continue;
     }
+    if ((m = line.match(/^\[\[shot ([\d:]+(?:, *[\d:]+)*)\]\]\s*$/))) {
+      if (!sec) { err.push(`${at} 图片在小节之外`); continue; }
+      sec.items.push({ type: 'shot', nums: m[1].split(',').map(x => secs(x.trim())), at }); field = null; continue;
+    }
     if ((m = line.match(/^@\s*(\d+:\d\d(?::\d\d)?)\s*$/))) {
       if (!sec) { err.push(`${at} 段落在小节之外`); continue; }
       para = { type: 'p', t: secs(m[1]), at }; sec.items.push(para); field = null; continue;
@@ -112,6 +116,7 @@ function check(n, L) {
       if (it.type === 'note') for (const k of ['zh', 'en']) if (!it[k]?.trim()) E.push(`${it.at} 笔者注缺少 ${k}`);
       if (it.type === 'slide') for (const x of it.nums) { if (!x || x > total) E.push(`${it.at} 课件页 ${x} 不存在`); if (used.has(x)) Wn.push(`${it.at} 课件页 ${x} 重复使用`); used.set(x, 1); if (!fs.existsSync(path.join(ROOT, S, String(x).padStart(3, '0') + '.webp'))) E.push(`${it.at} 缺少图片文件 ${S}/${String(x).padStart(3, '0')}.webp`); }
       if (it.type === 'cell') for (const x of it.nums) if (!L.cells[x]) E.push(`${it.at} 演示单元 ${x} 不存在`);
+      if (it.type === 'shot') for (const x of it.nums) if (!fs.existsSync(path.join(ROOT, `assets/frames/l${pad(n)}-t${x}.webp`))) E.push(`${it.at} 没有 ${mmss(x)} 的截图`);
       if (it.type === 'frame') for (const x of it.nums) if (![1, 2, 3].includes(x)) E.push(`${it.at} 课堂画面只有 1–3`);
       const all = (it.zh || '') + (it.en || '');
       if (/[\uac00-\ud7af]/.test(all)) E.push(`${it.at} 含韩文`);
@@ -152,9 +157,9 @@ function check(n, L) {
 function page(n, L, have) {
   const M = lectures.find(x => x.n === n), yt = `https://www.youtube.com/watch?v=${M.video}`;
   const img = (kind, x) => {
-    const slide = kind === 'slide', src = slide ? `assets/slides/l${pad(n)}/${String(x).padStart(3, '0')}.webp` : `assets/frames/l${pad(n)}-${x}.webp`;
-    const alt = slide ? `Lecture ${n} · Slide ${x}` : `Lecture ${n} · Classroom frame ${x}`;
-    const cap = slide ? bi(`课件第 ${x} 页`, `Slide ${x}`) + (M.slides ? `<a href="${M.slides}#page=${x}" target="_blank" rel="noopener noreferrer">PDF ↗</a>` : '')
+    const slide = kind === 'slide', shot = kind === 'shot', src = shot ? `assets/frames/l${pad(n)}-t${x}.webp` : slide ? `assets/slides/l${pad(n)}/${String(x).padStart(3, '0')}.webp` : `assets/frames/l${pad(n)}-${x}.webp`;
+    const alt = shot ? `Lecture ${n} · Video ${mmss(x)}` : slide ? `Lecture ${n} · Slide ${x}` : `Lecture ${n} · Classroom frame ${x}`;
+    const cap = shot ? `${bi('录像截图', 'Video frame')}<a href="${yt}&t=${x}s" target="_blank" rel="noopener noreferrer">▶ ${mmss(x)}</a>` : slide ? bi(`课件第 ${x} 页`, `Slide ${x}`) + (M.slides ? `<a href="${M.slides}#page=${x}" target="_blank" rel="noopener noreferrer">PDF ↗</a>` : '')
       : bi('课堂画面（YouTube 公开缩略图，时间点未知）', 'Classroom frame (public YouTube thumbnail, exact time unknown)');
     return `<figure class="slide-figure"><button type="button" class="slide-trigger" aria-label="放大 / Enlarge"><img loading="lazy" decoding="async" width="${slide ? 1440 : 1280}" height="${slide ? 810 : 720}" src="${src}" alt="${alt}"></button><figcaption>${cap}</figcaption></figure>`;
   };
@@ -171,7 +176,7 @@ function page(n, L, have) {
   const secHtml = L.sections.map((s, i) => {
     const a = starts[i], b = starts[i + 1] ?? end;
     const body = s.items.map((it, i) => {
-      if (it.type === 'slide' || it.type === 'frame') return `<div class="slides${it.nums.length > 1 ? ' multi' : ''}">${it.nums.map(x => img(it.type, x)).join('')}</div>`;
+      if (['slide', 'frame', 'shot'].includes(it.type)) return `<div class="slides${it.nums.length > 1 ? ' multi' : ''}">${it.nums.map(x => img(it.type, x)).join('')}</div>`;
       if (it.type === 'note') return `<aside class="note"><div class="note-label">${bi('笔者注', 'EDITORIAL NOTE')}</div>${block(it.zh, 'zh')}${block(it.en, 'en')}</aside>`;
       if (it.type === 'cell') return it.nums.map(x => cell(L.cells[x], x, s.items[i - 1]?.type === 'slide')).join('');
       const tm = `<a class="paragraph-time" href="${yt}&t=${it.t}s" target="_blank" rel="noopener noreferrer">${mmss(it.t)}</a>`;
@@ -205,7 +210,7 @@ ${secHtml}
 <section class="tail" id="takeaways"><h2 class="pair-title">${bi('本讲核心要点', 'Key takeaways')}</h2><ol class="takeaways">${L.takeaways.map(t => `<li>${bi(inline(t[0]), inline(t[1] || ''))}</li>`).join('')}</ol></section>
 <section class="tail" id="glossary"><h2 class="pair-title">${bi('中英术语对照表', 'Bilingual glossary')}</h2><table class="glossary"><thead><tr><th>${bi('中文', 'Chinese')}</th><th>English</th><th>${bi('缩写', 'Abbreviation')}</th></tr></thead><tbody>${L.glossary.map(g => `<tr><td lang="zh-CN">${inline(g[0])}</td><td lang="en">${inline(g[1])}</td><td>${inline(g[2] || '—')}</td></tr>`).join('')}</tbody></table></section>
 <section class="tail" id="sources"><h2 class="pair-title">${bi('材料与参考', 'Sources and references')}</h2>${sources}${pager}
-<p class="footnote">${bi('本页为辅助学习的转述与解读，不是 Stanford 官方讲义。课件与视频内容归原作者所有。', 'A study aid, not official Stanford notes. Slides and video belong to their original authors.')} ${bi('字幕时间轴与韩文译文来自', 'Subtitle timing and Korean text from')} <a href="https://github.com/lpaiu-cs/stanford-korean-subtitles" target="_blank" rel="noopener noreferrer">lpaiu-cs/stanford-korean-subtitles</a> (MIT)。${caps ? `${bi('英文字幕由 Stanford Online 发布，文本取自', 'English captions by Stanford Online, via')} <a href="https://github.com/christpor/stanford-cs329z-agent-course" target="_blank" rel="noopener noreferrer">christpor/stanford-cs329z-agent-course</a>。` : ''}${Object.keys(L.cells).length ? `${bi('演示代码来自', 'Demo code from')} <a href="https://github.com/cs329z/lecture5-frameworks" target="_blank" rel="noopener noreferrer">cs329z/lecture5-frameworks</a> (MIT, © 2026 cs329z)。` : ''}</p></section></main></div>
+<p class="footnote">${bi('本页为辅助学习的转述与解读，不是 Stanford 官方讲义。课件与视频内容归原作者所有。', 'A study aid, not official Stanford notes. Slides and video belong to their original authors.')} ${bi('字幕时间轴与韩文译文来自', 'Subtitle timing and Korean text from')} <a href="https://github.com/lpaiu-cs/stanford-korean-subtitles" target="_blank" rel="noopener noreferrer">lpaiu-cs/stanford-korean-subtitles</a> (MIT)。${caps ? (n === 15 || n === 16 ? bi('英文字幕取自 Stanford Online 发布的 YouTube 录像。', 'English captions from the Stanford Online YouTube video.') : `${bi('英文字幕由 Stanford Online 发布，文本取自', 'English captions by Stanford Online, via')} <a href="https://github.com/christpor/stanford-cs329z-agent-course" target="_blank" rel="noopener noreferrer">christpor/stanford-cs329z-agent-course</a>。`) : ''}${Object.keys(L.cells).length ? `${bi('演示代码来自', 'Demo code from')} <a href="https://github.com/cs329z/lecture5-frameworks" target="_blank" rel="noopener noreferrer">cs329z/lecture5-frameworks</a> (MIT, © 2026 cs329z)。` : ''}</p></section></main></div>
 <a class="backtop" href="#top" aria-label="回到顶部 / Back to top">↑</a><dialog id="image-dialog"><div class="dialogbar"><span class="zoom-label"></span><button type="button">✕</button></div><img alt=""></dialog><script src="assets/lecture.js"></script></body></html>
 `;
 }
