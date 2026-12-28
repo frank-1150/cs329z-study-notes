@@ -1,0 +1,6257 @@
+WEBVTT
+Kind: captions
+Language: en
+
+00:00:05.440 --> 00:00:09.280
+We're going to talk a little
+bit about language models being
+
+00:00:09.280 --> 00:00:14.380
+used as judges and also just
+details related to evaluation.
+
+00:00:14.380 --> 00:00:17.800
+So just as a little
+bit of a rehash,
+
+00:00:17.800 --> 00:00:20.240
+last time, we talked a
+lot about benchmarks,
+
+00:00:20.240 --> 00:00:23.680
+and we got into the nitty
+gritty of how they generally
+
+00:00:23.680 --> 00:00:26.080
+work, the environment,
+the problem
+
+00:00:26.080 --> 00:00:29.320
+statement, the verification,
+these general three building
+
+00:00:29.320 --> 00:00:32.400
+blocks, and then how
+that template is very
+
+00:00:32.400 --> 00:00:36.240
+conducive to then seeding
+very practical types of tasks
+
+00:00:36.240 --> 00:00:39.840
+and evaluations
+in coding and web
+
+00:00:39.840 --> 00:00:42.500
+use and computer use,
+everything like that.
+
+00:00:42.500 --> 00:00:45.680
+So today what we're
+going to do is
+
+00:00:45.680 --> 00:00:49.540
+we're going to zoom in on
+verification very specifically.
+
+00:00:49.540 --> 00:00:51.880
+And we're going to just
+really closely inspect
+
+00:00:51.880 --> 00:00:55.420
+what makes verification tick.
+
+00:00:55.420 --> 00:00:56.920
+So in the first
+seven minutes, we'll
+
+00:00:56.920 --> 00:01:00.450
+talk a bit about why we
+even care about verification
+
+00:01:00.450 --> 00:01:01.470
+in the first place.
+
+00:01:01.470 --> 00:01:02.850
+Why is this important?
+
+00:01:02.850 --> 00:01:06.810
+I think everybody already has
+a pretty good idea of why.
+
+00:01:06.810 --> 00:01:10.290
+But then we'll take a look at
+different types of graders.
+
+00:01:10.290 --> 00:01:14.530
+So maybe you remember this
+from the prior lecture already,
+
+00:01:14.530 --> 00:01:17.110
+but we alluded to how,
+with different benchmarks,
+
+00:01:17.110 --> 00:01:18.890
+there's different
+metrics you can
+
+00:01:18.890 --> 00:01:23.410
+use to report model performance
+to develop those metrics.
+
+00:01:23.410 --> 00:01:26.490
+There's different types of
+grading that you can apply.
+
+00:01:26.490 --> 00:01:29.490
+So is this unit testing?
+
+00:01:29.490 --> 00:01:33.650
+Is this with something like
+Llamrine or with chatbots?
+
+00:01:33.650 --> 00:01:36.090
+Are you doing human
+preference voting?
+
+00:01:36.090 --> 00:01:38.970
+And there's only so many
+people and so much time
+
+00:01:38.970 --> 00:01:41.330
+that those people
+can spend on grading.
+
+00:01:41.330 --> 00:01:46.050
+Can we potentially use
+language models as a stand-in?
+
+00:01:46.050 --> 00:01:47.770
+And I think that
+idea started out
+
+00:01:47.770 --> 00:01:52.230
+as a pretty simple
+concept in NLP literature.
+
+00:01:52.230 --> 00:01:55.590
+So even as far
+back as 2019, 2018,
+
+00:01:55.590 --> 00:01:57.450
+we were already thinking
+about these things
+
+00:01:57.450 --> 00:02:00.470
+in the more modern
+era of transformers
+
+00:02:00.470 --> 00:02:04.470
+being the main language model.
+
+00:02:04.470 --> 00:02:10.630
+But we'll look at very
+quickly how LLM as a judge
+
+00:02:10.630 --> 00:02:14.130
+manifests in different ways,
+from purely just like, hey,
+
+00:02:14.130 --> 00:02:16.590
+can we replace things
+like BLEU score
+
+00:02:16.590 --> 00:02:19.590
+and ROUGE and these
+very traditional
+
+00:02:19.590 --> 00:02:23.150
+compare this block of text
+with this block of text
+
+00:02:23.150 --> 00:02:25.993
+in terms of semantic
+similarity to things
+
+00:02:25.993 --> 00:02:27.910
+that are a little bit
+deeper and more oriented
+
+00:02:27.910 --> 00:02:29.490
+around human preference.
+
+00:02:29.490 --> 00:02:33.030
+And that sort prefaced a lot
+of the stuff that led to RLHF
+
+00:02:33.030 --> 00:02:38.030
+and led a lot to reward models
+that resemble human preference.
+
+00:02:38.030 --> 00:02:43.390
+And then we'll take a look at
+the more recent uses of LLM
+
+00:02:43.390 --> 00:02:47.470
+as a judge where, beyond
+preferences, now the judge is
+
+00:02:47.470 --> 00:02:51.470
+actually agentic, so if you want
+to create a model on its ability
+
+00:02:51.470 --> 00:02:55.430
+to create a website or
+something like that.
+
+00:02:55.430 --> 00:02:58.940
+Maybe just having a bunch
+of deterministic unit tests,
+
+00:02:58.940 --> 00:03:00.300
+it's very exhaustive.
+
+00:03:00.300 --> 00:03:02.080
+There's certain
+aspects of the website
+
+00:03:02.080 --> 00:03:05.320
+that are not necessarily
+of constrained
+
+00:03:05.320 --> 00:03:07.600
+to specific right answers.
+
+00:03:07.600 --> 00:03:09.640
+And so maybe in
+those settings, you
+
+00:03:09.640 --> 00:03:11.840
+want an agent to actually
+play with the website
+
+00:03:11.840 --> 00:03:14.800
+or play with the artifact
+that was generated as a way
+
+00:03:14.800 --> 00:03:15.680
+to do grading.
+
+00:03:15.680 --> 00:03:18.000
+And then we'll talk about
+the problems with respect
+
+00:03:18.000 --> 00:03:20.300
+to-- models are not perfect.
+
+00:03:20.300 --> 00:03:22.900
+There's people, and
+then there's models.
+
+00:03:22.900 --> 00:03:25.360
+And these models try
+to emulate people,
+
+00:03:25.360 --> 00:03:27.520
+but there's some certain
+issues that might come up
+
+00:03:27.520 --> 00:03:28.920
+in terms of biases.
+
+00:03:28.920 --> 00:03:31.680
+How do we establish
+good ways to test
+
+00:03:31.680 --> 00:03:34.960
+that models are consistent
+in their grading
+
+00:03:34.960 --> 00:03:37.660
+and that they are aligned
+with human preference?
+
+00:03:37.660 --> 00:03:39.480
+And then last but
+not least, we'll
+
+00:03:39.480 --> 00:03:42.480
+also talk about
+nondeterminism, which
+
+00:03:42.480 --> 00:03:46.160
+is more separate from
+language model as a judge.
+
+00:03:46.160 --> 00:03:49.240
+This quickly pivots back
+into this question of,
+
+00:03:49.240 --> 00:03:52.920
+OK, once you've run
+your verification
+
+00:03:52.920 --> 00:03:56.570
+and you have scores,
+if you have one task
+
+00:03:56.570 --> 00:03:59.670
+and you run the model on
+that task multiple times,
+
+00:03:59.670 --> 00:04:02.210
+how do you actually
+report performance
+
+00:04:02.210 --> 00:04:05.370
+when you have multiple
+samples on a task?
+
+00:04:05.370 --> 00:04:06.730
+Cool.
+
+00:04:06.730 --> 00:04:10.570
+As usual, please feel free to
+stop and ask questions whenever.
+
+00:04:10.570 --> 00:04:12.670
+But, OK, let's start
+with the motivation.
+
+00:04:12.670 --> 00:04:17.050
+So hopefully this chart is
+becoming all too familiar.
+
+00:04:17.050 --> 00:04:19.089
+This is in your
+homework, too, as well,
+
+00:04:19.089 --> 00:04:21.769
+in case people have
+started homework 2.
+
+00:04:21.769 --> 00:04:23.690
+And hopefully with
+homework 2, you're
+
+00:04:23.690 --> 00:04:26.970
+also getting some experience
+with running a Harbor task
+
+00:04:26.970 --> 00:04:30.330
+and getting exposed to
+what different coding
+
+00:04:30.330 --> 00:04:32.690
+benchmarks actually look like.
+
+00:04:32.690 --> 00:04:36.330
+And so today we're going to
+focus on the verification
+
+00:04:36.330 --> 00:04:37.350
+section.
+
+00:04:37.350 --> 00:04:40.490
+So to motivate it a little
+bit, in your homework,
+
+00:04:40.490 --> 00:04:45.930
+you have engaged with three
+benchmarks, or you will--
+
+00:04:45.930 --> 00:04:49.330
+human eval, SWE-bench,
+and terminal bench.
+
+00:04:49.330 --> 00:04:55.070
+These are pretty representative
+of the broader lineage of coding
+
+00:04:55.070 --> 00:04:58.070
+benchmarks since 2021.
+
+00:04:58.070 --> 00:05:01.490
+And so, as with in
+the prior lecture,
+
+00:05:01.490 --> 00:05:02.910
+you've also noticed
+at this point,
+
+00:05:02.910 --> 00:05:04.890
+with data and with
+our benchmarks,
+
+00:05:04.890 --> 00:05:07.590
+that pretty much a lot
+of the verification
+
+00:05:07.590 --> 00:05:11.550
+for coding-related tasks is
+going to be unit test oriented,
+
+00:05:11.550 --> 00:05:13.750
+which is pretty natural.
+
+00:05:13.750 --> 00:05:17.830
+They occur in the wild in
+production and in many ways
+
+00:05:17.830 --> 00:05:19.310
+when we do coding.
+
+00:05:19.310 --> 00:05:21.690
+We do test-driven development.
+
+00:05:21.690 --> 00:05:26.410
+We write all sorts of tests,
+unit tests, integration tests,
+
+00:05:26.410 --> 00:05:27.990
+end-to-end testing.
+
+00:05:27.990 --> 00:05:31.090
+And so early on for
+a lot of benchmarks,
+
+00:05:31.090 --> 00:05:34.150
+unit tests or, more
+broadly speaking,
+
+00:05:34.150 --> 00:05:38.390
+programmatic coding based tests
+are pretty good because they're
+
+00:05:38.390 --> 00:05:39.670
+deterministic.
+
+00:05:39.670 --> 00:05:42.770
+Once you generate them, unlike
+a language model or a human,
+
+00:05:42.770 --> 00:05:46.770
+you don't need to pay this
+entity again to do regrading.
+
+00:05:46.770 --> 00:05:48.910
+You just rerun the test.
+
+00:05:48.910 --> 00:05:51.490
+Generally, coding is
+very, very expressive.
+
+00:05:51.490 --> 00:05:54.977
+So as with these three columns,
+out of these three benches,
+
+00:05:54.977 --> 00:05:56.560
+technically the only
+one that's really
+
+00:05:56.560 --> 00:05:59.380
+a coding task-- we
+talked about Tau-bench,
+
+00:05:59.380 --> 00:06:02.480
+which is the one with a
+simulated user in the loop.
+
+00:06:02.480 --> 00:06:05.040
+And for there, you
+can apply unit test
+
+00:06:05.040 --> 00:06:10.360
+to check that the
+database that was modified
+
+00:06:10.360 --> 00:06:14.600
+ends up in an end state
+that has certain properties.
+
+00:06:14.600 --> 00:06:17.360
+Like, oh, your user wanted to
+cancel an order or something
+
+00:06:17.360 --> 00:06:17.902
+like that.
+
+00:06:17.902 --> 00:06:19.360
+Then look at the
+database and check
+
+00:06:19.360 --> 00:06:21.760
+whether that particular
+record or row
+
+00:06:21.760 --> 00:06:24.260
+corresponding to that order
+has a canceled status.
+
+00:06:24.260 --> 00:06:26.860
+You can encode that
+easily as a unit test.
+
+00:06:26.860 --> 00:06:28.480
+And the same is for BrowserComp.
+
+00:06:28.480 --> 00:06:32.560
+For anything where you're
+looking for an exact match,
+
+00:06:32.560 --> 00:06:36.600
+I mean, stemming from even
+examination-style benchmarks
+
+00:06:36.600 --> 00:06:39.440
+where you're just looking
+for one right answer,
+
+00:06:39.440 --> 00:06:44.240
+it's very easy to codify these
+checks as programmatic things.
+
+00:06:44.240 --> 00:06:46.960
+But, of course,
+they're not entirely
+
+00:06:46.960 --> 00:06:49.180
+comprehensive for
+a couple reasons.
+
+00:06:49.180 --> 00:06:52.390
+So one of the first
+ones is that, yes,
+
+00:06:52.390 --> 00:06:53.430
+they're deterministic.
+
+00:06:53.430 --> 00:06:55.090
+You can check the exact things.
+
+00:06:55.090 --> 00:06:58.270
+A lot of tasks don't
+have exact solutions,
+
+00:06:58.270 --> 00:07:00.550
+as we've seen a
+lot in this class,
+
+00:07:00.550 --> 00:07:06.150
+the big, recurring example
+being instruction following.
+
+00:07:06.150 --> 00:07:11.690
+We created Chatbot Arena to
+have more open-ended questions,
+
+00:07:11.690 --> 00:07:14.250
+be a form of evaluation.
+
+00:07:14.250 --> 00:07:16.730
+And in that case,
+both the creation
+
+00:07:16.730 --> 00:07:19.090
+of the question and
+also the grading
+
+00:07:19.090 --> 00:07:21.850
+is very, very fickle and
+very sort of specific
+
+00:07:21.850 --> 00:07:26.410
+to the person that created it or
+the subpopulation that is being
+
+00:07:26.410 --> 00:07:27.830
+asked to grade these questions.
+
+00:07:27.830 --> 00:07:29.770
+And so there's
+plenty of examples
+
+00:07:29.770 --> 00:07:36.170
+of tasks that have good
+motivations but are not like,
+
+00:07:36.170 --> 00:07:40.410
+hey, there's just this one
+canonical reference solution.
+
+00:07:40.410 --> 00:07:42.850
+Beyond this, I think
+you can imagine
+
+00:07:42.850 --> 00:07:44.930
+that, in the same
+way that we've talked
+
+00:07:44.930 --> 00:07:48.970
+about this idea of a model--
+
+00:07:48.970 --> 00:07:52.990
+the distribution of tasks
+that is difficult for a model
+
+00:07:52.990 --> 00:07:56.390
+changing over time or changing
+as you do post-training.
+
+00:07:56.390 --> 00:07:59.470
+Even here, there's tasks
+where maybe the answer
+
+00:07:59.470 --> 00:08:03.290
+is going to change with time
+or with some sort of evolving
+
+00:08:03.290 --> 00:08:03.790
+thing.
+
+00:08:03.790 --> 00:08:07.550
+The simplest example is
+like, if you do actually
+
+00:08:07.550 --> 00:08:12.790
+have web browsing as a
+component in your task,
+
+00:08:12.790 --> 00:08:15.630
+well, if I run a Google
+search action today
+
+00:08:15.630 --> 00:08:18.050
+versus four years ago
+with the same query,
+
+00:08:18.050 --> 00:08:19.530
+I'm going to get
+different things.
+
+00:08:19.530 --> 00:08:22.710
+So you can certainly try to
+make environment adjustments
+
+00:08:22.710 --> 00:08:27.590
+to make the query engine and the
+things that it produces fixed.
+
+00:08:27.590 --> 00:08:30.030
+But sometimes that's
+quite difficult.
+
+00:08:30.030 --> 00:08:34.030
+So you want your grading to be
+more robust to these potentially
+
+00:08:34.030 --> 00:08:41.630
+nondeterministic, evolving
+noise or signal over time.
+
+00:08:41.630 --> 00:08:42.230
+Cool.
+
+00:08:42.230 --> 00:08:43.190
+OK.
+
+00:08:43.190 --> 00:08:45.550
+And another thing that
+we'll talk about today
+
+00:08:45.550 --> 00:08:48.940
+is that similar--
+so in the vein,
+
+00:08:48.940 --> 00:08:51.440
+but not quite exactly like
+the reward hacking stuff
+
+00:08:51.440 --> 00:08:55.760
+that we've talked before,
+then we hammered on this idea
+
+00:08:55.760 --> 00:08:58.720
+that you want to make sure
+that, hey, your verification is
+
+00:08:58.720 --> 00:09:01.180
+very well aligned with
+your problem statement.
+
+00:09:01.180 --> 00:09:03.680
+And that is echoed
+here, as well.
+
+00:09:03.680 --> 00:09:05.480
+Verification is
+certainly very important,
+
+00:09:05.480 --> 00:09:08.380
+because beyond the alignment,
+it does need to be good.
+
+00:09:08.380 --> 00:09:10.960
+And so you want
+your verification
+
+00:09:10.960 --> 00:09:13.640
+to ultimately grade
+things that are actually
+
+00:09:13.640 --> 00:09:16.320
+correct to be marked as
+correct and the things that
+
+00:09:16.320 --> 00:09:18.300
+are wrong to be actually
+marked as wrong.
+
+00:09:18.300 --> 00:09:20.920
+Conceptually, this
+sounds very, very simple.
+
+00:09:20.920 --> 00:09:24.200
+In practice, it is important
+to pay attention to this
+
+00:09:24.200 --> 00:09:26.260
+because you have some examples.
+
+00:09:26.260 --> 00:09:29.280
+So for SWE-bench, there was
+a paper called "The SWE-bench
+
+00:09:29.280 --> 00:09:32.760
+Illusion," tagged here if
+you want to look at it later.
+
+00:09:32.760 --> 00:09:36.640
+But the idea here is that they
+found that, OK, according to--
+
+00:09:36.640 --> 00:09:40.680
+if you actually run
+the proposed solution
+
+00:09:40.680 --> 00:09:43.140
+on all of the tests
+in the code base,
+
+00:09:43.140 --> 00:09:47.820
+you'll find that the model
+solution actually fails.
+
+00:09:47.820 --> 00:09:51.060
+The problem with SWE-bench's
+task construction
+
+00:09:51.060 --> 00:09:55.420
+is that, because sometimes
+you have a repository where
+
+00:09:55.420 --> 00:09:58.780
+running the whole test suite
+takes a very long time,
+
+00:09:58.780 --> 00:10:03.300
+or there are some tests native
+to the repository that are just
+
+00:10:03.300 --> 00:10:06.180
+kind of flaky, or
+even those tests
+
+00:10:06.180 --> 00:10:08.280
+itself might have
+some issues with them,
+
+00:10:08.280 --> 00:10:12.580
+and they're overcalibrated
+to some details
+
+00:10:12.580 --> 00:10:16.500
+in the repo-- the point being
+that maybe the solution is
+
+00:10:16.500 --> 00:10:19.180
+actually incorrect, but then
+if the grader, if it only
+
+00:10:19.180 --> 00:10:21.400
+runs sort of a
+partial set of tests,
+
+00:10:21.400 --> 00:10:26.640
+then it's going to incorrectly
+mark that solution as passing.
+
+00:10:26.640 --> 00:10:30.000
+So that's not a great situation.
+
+00:10:30.000 --> 00:10:33.660
+On the other hand, if you
+read that Anthropic blog
+
+00:10:33.660 --> 00:10:36.700
+that they released when
+they put out Opus 4.5,
+
+00:10:36.700 --> 00:10:40.320
+they found that for
+Tau-squared-bench,
+
+00:10:40.320 --> 00:10:42.740
+basically second version
+of Tau-bench where
+
+00:10:42.740 --> 00:10:44.540
+they expanded to
+different domains
+
+00:10:44.540 --> 00:10:46.870
+and have different
+kinds of interactions,
+
+00:10:46.870 --> 00:10:50.150
+Opus 4.5 came up with a good
+solution that wasn't accounted
+
+00:10:50.150 --> 00:10:51.590
+for by its verification.
+
+00:10:51.590 --> 00:10:53.270
+So I think with
+evaluation, you'll
+
+00:10:53.270 --> 00:10:56.070
+find that a lot of these
+concepts are quite simple.
+
+00:10:56.070 --> 00:10:58.090
+There's nothing mind
+blowing about it,
+
+00:10:58.090 --> 00:11:00.390
+but it's just having
+this checklist
+
+00:11:00.390 --> 00:11:03.230
+and making sure you have
+all these things in mind.
+
+00:11:03.230 --> 00:11:05.030
+It's really important.
+
+00:11:05.030 --> 00:11:05.852
+Cool.
+
+00:11:05.852 --> 00:11:07.310
+And then we'll talk
+about this more
+
+00:11:07.310 --> 00:11:10.210
+closely with the nondeterminism
+section at the end.
+
+00:11:10.210 --> 00:11:16.350
+But if you have a task and
+you run a model a couple times
+
+00:11:16.350 --> 00:11:19.190
+on it, as we've
+talked about before,
+
+00:11:19.190 --> 00:11:21.310
+with a lot of
+agentic tasks, you're
+
+00:11:21.310 --> 00:11:23.610
+going to get variation
+in the outcome.
+
+00:11:23.610 --> 00:11:26.110
+It's not the case
+that if you just
+
+00:11:26.110 --> 00:11:29.350
+turn the temperature to
+zero or something like that,
+
+00:11:29.350 --> 00:11:32.690
+that every time you run the
+model on this agent task,
+
+00:11:32.690 --> 00:11:36.335
+it's going to arrive upon the
+same solution every single time.
+
+00:11:36.335 --> 00:11:37.710
+I think if you
+want to understand
+
+00:11:37.710 --> 00:11:42.030
+why that nondeterminism occurs,
+it really goes into the math
+
+00:11:42.030 --> 00:11:46.800
+that 336 and some of these more
+canonical language modeling
+
+00:11:46.800 --> 00:11:48.820
+courses we'll talk
+about-- but, yeah,
+
+00:11:48.820 --> 00:11:50.760
+for this, we'll just
+stop at the abstraction
+
+00:11:50.760 --> 00:11:52.880
+that we know
+language models, even
+
+00:11:52.880 --> 00:11:55.320
+if you turn down the
+temperature to zero,
+
+00:11:55.320 --> 00:11:58.360
+in a multiturn long
+horizon setting,
+
+00:11:58.360 --> 00:12:02.600
+there is going to be some
+level of nondeterminism there.
+
+00:12:02.600 --> 00:12:07.040
+And so when you have this, let's
+just say you do five rollouts,
+
+00:12:07.040 --> 00:12:10.700
+and two of the five the
+model perfectly solves,
+
+00:12:10.700 --> 00:12:12.080
+and three out of
+the five there's
+
+00:12:12.080 --> 00:12:14.180
+some issues where it
+just completely fails.
+
+00:12:14.180 --> 00:12:15.540
+How do you actually report that?
+
+00:12:15.540 --> 00:12:21.260
+And so there's three techniques
+we'll take a look at.
+
+00:12:21.260 --> 00:12:24.080
+So yes, you could
+report the average.
+
+00:12:24.080 --> 00:12:27.600
+And this probably works quite
+well if the reward for your task
+
+00:12:27.600 --> 00:12:30.840
+is something that is binary,
+if the task outcome is either
+
+00:12:30.840 --> 00:12:32.020
+0 or 1.
+
+00:12:32.020 --> 00:12:35.460
+But imagine your task
+reward is continuous.
+
+00:12:35.460 --> 00:12:38.440
+It's 0 to 1, not 0 or 1.
+
+00:12:38.440 --> 00:12:40.180
+Now it becomes a
+question of, OK,
+
+00:12:40.180 --> 00:12:43.360
+well, did you score
+40% on all of the runs?
+
+00:12:43.360 --> 00:12:47.440
+Or is it two runs got
+1 and three runs got 0?
+
+00:12:47.440 --> 00:12:51.020
+And so that's something
+that the average obfuscates
+
+00:12:51.020 --> 00:12:52.340
+unintentionally.
+
+00:12:52.340 --> 00:12:54.820
+So you could deal with
+that with, OK, you
+
+00:12:54.820 --> 00:12:57.780
+have a really hard task
+and all you care about--
+
+00:12:57.780 --> 00:12:59.900
+let's say, I'm sure
+people are quite
+
+00:12:59.900 --> 00:13:04.820
+familiar with the Navier-Stokes
+Millennium problem, these really
+
+00:13:04.820 --> 00:13:05.763
+incredible things.
+
+00:13:05.763 --> 00:13:07.180
+Yeah, in that case,
+I don't really
+
+00:13:07.180 --> 00:13:11.620
+care if I solve this
+problem 40% of the time.
+
+00:13:11.620 --> 00:13:15.000
+If I just solve the
+Millennium problem once,
+
+00:13:15.000 --> 00:13:17.120
+that's already
+insanely impressive.
+
+00:13:17.120 --> 00:13:20.580
+So maybe you have a task where
+it's less about whether it gets
+
+00:13:20.580 --> 00:13:22.660
+it every single
+time and more about
+
+00:13:22.660 --> 00:13:24.480
+whether it even solves it once.
+
+00:13:24.480 --> 00:13:28.780
+And so this is another way to
+account for variance, which
+
+00:13:28.780 --> 00:13:30.940
+we'll look at, which is Pass@k.
+
+00:13:30.940 --> 00:13:35.020
+So if folks remember
+the human eval, when
+
+00:13:35.020 --> 00:13:38.620
+we talked about it last lecture,
+or even in your homework too,
+
+00:13:38.620 --> 00:13:40.510
+there should be a
+brief excerpt on why
+
+00:13:40.510 --> 00:13:43.890
+they chose to report Pass@k,
+which is to account for variance
+
+00:13:43.890 --> 00:13:47.310
+and also because they care
+about the model simply solving
+
+00:13:47.310 --> 00:13:49.210
+the coding task at least once.
+
+00:13:49.210 --> 00:13:51.650
+They don't care about
+how reliable it is.
+
+00:13:51.650 --> 00:13:54.563
+Now, if you use this metric
+in a customer service setting,
+
+00:13:54.563 --> 00:13:56.230
+that's going to be
+terrible, because you
+
+00:13:56.230 --> 00:13:59.870
+don't want your model to just
+succeed at least once on a user
+
+00:13:59.870 --> 00:14:00.370
+query.
+
+00:14:00.370 --> 00:14:04.070
+You want it to succeed reliably
+given the same user query.
+
+00:14:04.070 --> 00:14:08.430
+And so this is the pass^k.
+
+00:14:08.430 --> 00:14:11.150
+If you take a look at tau-bench,
+that's what that benchmark
+
+00:14:11.150 --> 00:14:12.630
+piloted, which is--
+
+00:14:12.630 --> 00:14:14.930
+this is a metric where
+we do k rollouts,
+
+00:14:14.930 --> 00:14:19.550
+and we only count the model as
+succeeding on every single k
+
+00:14:19.550 --> 00:14:21.510
+rollout for that task.
+
+00:14:21.510 --> 00:14:22.330
+It did well.
+
+00:14:22.330 --> 00:14:27.710
+So if you just draw the
+Matplotlib curves for pass@k
+
+00:14:27.710 --> 00:14:30.590
+and pass^k, you'll see
+that with more rollouts,
+
+00:14:30.590 --> 00:14:34.690
+assuming a model solves a
+task at 10% of the time,
+
+00:14:34.690 --> 00:14:36.710
+then pass@k slowly
+gets higher and higher,
+
+00:14:36.710 --> 00:14:39.440
+because you have more
+trials passed. pass^k,
+
+00:14:39.440 --> 00:14:40.520
+gets lower and lower.
+
+00:14:40.520 --> 00:14:42.720
+And so at the end of the
+day, the point of this
+
+00:14:42.720 --> 00:14:44.680
+is to communicate
+there's not actually
+
+00:14:44.680 --> 00:14:47.300
+one right answer for
+which metric to report.
+
+00:14:47.300 --> 00:14:50.320
+It's very catered
+to the type of task
+
+00:14:50.320 --> 00:14:52.840
+that you're evaluating the
+model on, and depending
+
+00:14:52.840 --> 00:14:55.360
+on its difficulty and the
+nature of that task, which
+
+00:14:55.360 --> 00:14:56.460
+one is most appropriate.
+
+00:14:56.460 --> 00:14:58.160
+But OK.
+
+00:14:58.160 --> 00:15:00.380
+We spent a lot of
+time on motivation,
+
+00:15:00.380 --> 00:15:03.880
+so I'll cut a little bit
+short on the other parts.
+
+00:15:03.880 --> 00:15:06.800
+Any questions before we
+move into grader types?
+
+00:15:06.800 --> 00:15:08.020
+I think it's pretty OK.
+
+00:15:08.020 --> 00:15:08.520
+Great.
+
+00:15:08.520 --> 00:15:09.020
+All right.
+
+00:15:09.020 --> 00:15:11.500
+So we'll go through the three
+of these really quickly.
+
+00:15:11.500 --> 00:15:14.760
+So the mental model as you
+follow along in lecture
+
+00:15:14.760 --> 00:15:18.340
+is we're going to talk about,
+in the next 10 minutes,
+
+00:15:18.340 --> 00:15:20.200
+all of these different
+grading techniques.
+
+00:15:20.200 --> 00:15:22.280
+Generally, you can
+think of just as three.
+
+00:15:22.280 --> 00:15:23.700
+You have unit tests.
+
+00:15:23.700 --> 00:15:26.140
+You have actually
+using human annotation,
+
+00:15:26.140 --> 00:15:30.460
+and you have language model as a
+judge supplanting human effort.
+
+00:15:30.460 --> 00:15:34.760
+And this table, you
+can imagine cost
+
+00:15:34.760 --> 00:15:38.400
+is like, OK, how expensive is
+it to use this grader of speed?
+
+00:15:38.400 --> 00:15:41.020
+And I'll let you figure
+out the other six.
+
+00:15:41.020 --> 00:15:44.020
+So we'll do that first, and
+then we'll launch into looking
+
+00:15:44.020 --> 00:15:45.838
+at LLM-as-a-judge specifically.
+
+00:15:45.838 --> 00:15:47.380
+And for those 30
+minutes, we're going
+
+00:15:47.380 --> 00:15:51.420
+to look at the lineage of LLM
+just as a stand-in for ROUGE
+
+00:15:51.420 --> 00:15:54.940
+and BLEU score to replacing
+human preference to simulating
+
+00:15:54.940 --> 00:15:57.660
+human actions, and then we'll
+talk about the nondeterminism
+
+00:15:57.660 --> 00:15:58.160
+stuff.
+
+00:15:58.160 --> 00:15:58.860
+So cool.
+
+00:15:58.860 --> 00:15:59.360
+All right.
+
+00:15:59.360 --> 00:16:00.910
+So starting with
+this, we already
+
+00:16:00.910 --> 00:16:02.160
+talked about this quite a bit.
+
+00:16:02.160 --> 00:16:04.760
+But as mentioned, code is
+actually pretty expressive.
+
+00:16:04.760 --> 00:16:09.760
+And I think, especially for your
+guys' homework 2 assignment,
+
+00:16:09.760 --> 00:16:11.820
+my guess is going to
+be that a lot of you
+
+00:16:11.820 --> 00:16:15.020
+end up doing unit testing.
+
+00:16:15.020 --> 00:16:17.980
+Let's say you have--
+
+00:16:17.980 --> 00:16:18.580
+I don't know.
+
+00:16:18.580 --> 00:16:19.580
+If some of you--
+
+00:16:19.580 --> 00:16:21.983
+I'm talking a little
+bit out of pocket here,
+
+00:16:21.983 --> 00:16:23.400
+so please feel
+free to correct me.
+
+00:16:23.400 --> 00:16:26.500
+But if you're doing a biology
+task or something like that,
+
+00:16:26.500 --> 00:16:29.120
+if you want inspiration, look
+at Terminal-Bench Science.
+
+00:16:29.120 --> 00:16:33.220
+And let's just say that, oh,
+you are annotating a genome
+
+00:16:33.220 --> 00:16:34.200
+or something like that.
+
+00:16:34.200 --> 00:16:39.030
+Again, I'm not a bio expert, so
+very much am making things up.
+
+00:16:39.030 --> 00:16:43.402
+But certainly, like, oh, I do
+some DNA, RNA, transcription,
+
+00:16:43.402 --> 00:16:44.110
+blah, blah, blah.
+
+00:16:44.110 --> 00:16:45.770
+Input takes in this sequence.
+
+00:16:45.770 --> 00:16:47.550
+The model has to do
+a bunch of things.
+
+00:16:47.550 --> 00:16:49.390
+It ends up spitting
+out an artifact
+
+00:16:49.390 --> 00:16:53.950
+where it's just a string of
+ACGT or something like that.
+
+00:16:53.950 --> 00:16:56.850
+You can write a unit test for
+that, depending on the task.
+
+00:16:56.850 --> 00:16:59.650
+If it has to be this
+exact, I don't know,
+
+00:16:59.650 --> 00:17:02.170
+32-character sequence of
+text, then that's great.
+
+00:17:02.170 --> 00:17:04.810
+Write a unit test that
+does equals equals for it.
+
+00:17:04.810 --> 00:17:10.490
+If there's a certain amount
+of variance in the solution,
+
+00:17:10.490 --> 00:17:15.109
+any solution that has ACGT as a
+repeating pattern or something
+
+00:17:15.109 --> 00:17:18.150
+like that that has to occur
+three times in your sequence
+
+00:17:18.150 --> 00:17:20.770
+or whatever, great,
+write it as a unit test.
+
+00:17:20.770 --> 00:17:24.170
+So I personally really
+like unit testing.
+
+00:17:24.170 --> 00:17:29.350
+I think the benefits here, as
+shown in the previous slide,
+
+00:17:29.350 --> 00:17:31.790
+is that it's really cheap,
+and it's really fast.
+
+00:17:31.790 --> 00:17:35.200
+I mean, before, we would crawl
+for unit tests in the wild,
+
+00:17:35.200 --> 00:17:36.200
+like SWE-bench.
+
+00:17:36.200 --> 00:17:39.120
+Now for Terminal-Bench,
+people wrote those,
+
+00:17:39.120 --> 00:17:41.520
+and now the language models
+are genuinely very good
+
+00:17:41.520 --> 00:17:44.200
+enough that you can
+ask it to generate
+
+00:17:44.200 --> 00:17:49.680
+tests against the expected
+artifact that you want to check.
+
+00:17:49.680 --> 00:17:54.100
+And you only have to
+generate those tests once.
+
+00:17:54.100 --> 00:17:58.960
+GPT-6.1 sole generates the
+test, and you can use those till
+
+00:17:58.960 --> 00:17:59.840
+the end of time.
+
+00:17:59.840 --> 00:18:01.700
+And so there's a lot
+of benefits to this.
+
+00:18:01.700 --> 00:18:05.600
+Now, the main issues is
+that flexibility and nuance,
+
+00:18:05.600 --> 00:18:09.360
+it's a more high-level term to
+explain it a little bit more.
+
+00:18:09.360 --> 00:18:12.120
+Flexibility simply
+means-- we've talked
+
+00:18:12.120 --> 00:18:16.000
+about this idea of staticness
+when we went through benchmarks,
+
+00:18:16.000 --> 00:18:19.900
+that you have these benchmarks
+where you create the task.
+
+00:18:19.900 --> 00:18:21.382
+You create the unit tests.
+
+00:18:21.382 --> 00:18:22.840
+And once the models
+are good enough
+
+00:18:22.840 --> 00:18:27.540
+and they pass those unit tests,
+that task is not useful anymore.
+
+00:18:27.540 --> 00:18:30.500
+So SWE-Bench Verified is
+fully saturated at this point,
+
+00:18:30.500 --> 00:18:34.040
+so is SWE-Bench Multilingual,
+so is Terminal-Bench 1.0,
+
+00:18:34.040 --> 00:18:35.260
+so is WebArena.
+
+00:18:35.260 --> 00:18:38.780
+A lot of that has to
+do with this concept
+
+00:18:38.780 --> 00:18:42.940
+that they all use coding
+unit test grading.
+
+00:18:42.940 --> 00:18:45.840
+And once the model does a
+really good job at that task,
+
+00:18:45.840 --> 00:18:49.020
+really good job-- meaning with
+respect to the unit test suite,
+
+00:18:49.020 --> 00:18:50.580
+it passes everything--
+
+00:18:50.580 --> 00:18:53.280
+then those tests
+aren't useful anymore.
+
+00:18:53.280 --> 00:18:57.938
+So in some sense, it's very,
+very readily available, easy
+
+00:18:57.938 --> 00:19:00.480
+to generate, but it's kind of
+like fossil fuel in some sense.
+
+00:19:00.480 --> 00:19:03.380
+Once those tests
+are used, it's not
+
+00:19:03.380 --> 00:19:05.820
+going to give you--
+in training, it's
+
+00:19:05.820 --> 00:19:07.900
+not going to give you
+RL signal anymore.
+
+00:19:07.900 --> 00:19:09.540
+In benchmark land,
+it's not going
+
+00:19:09.540 --> 00:19:11.795
+to give you the
+discriminatory signal
+
+00:19:11.795 --> 00:19:12.920
+you're looking for anymore.
+
+00:19:12.920 --> 00:19:15.220
+But anyway, I'm harping
+on this a little bit
+
+00:19:15.220 --> 00:19:17.060
+long just to remind
+folks, but I'm
+
+00:19:17.060 --> 00:19:19.400
+sure you guys get the
+concept at this point.
+
+00:19:19.400 --> 00:19:22.680
+So again, this is just to show
+unit tests are still good.
+
+00:19:22.680 --> 00:19:24.500
+I think there's just
+a range of things
+
+00:19:24.500 --> 00:19:26.200
+that you can express
+in unit tests.
+
+00:19:26.200 --> 00:19:29.860
+And oftentimes, if you're
+creative with your verification,
+
+00:19:29.860 --> 00:19:34.190
+you can get away with a lot
+of great types of tasks.
+
+00:19:34.190 --> 00:19:36.650
+So one example is
+for coding tasks.
+
+00:19:36.650 --> 00:19:40.470
+If you think about it, you
+could write a unit test
+
+00:19:40.470 --> 00:19:44.630
+where the model is supposed
+to implement a codebase.
+
+00:19:44.630 --> 00:19:49.550
+And the unit test is inspecting
+that this specific function
+
+00:19:49.550 --> 00:19:53.510
+or this specific class with
+this specific method header
+
+00:19:53.510 --> 00:19:55.090
+is implemented a certain way--
+
+00:19:55.090 --> 00:19:57.470
+I don't know-- if you're
+implementing Fibonacci
+
+00:19:57.470 --> 00:19:58.650
+or something like that.
+
+00:19:58.650 --> 00:20:00.108
+And now you could
+write a unit test
+
+00:20:00.108 --> 00:20:04.070
+that places these pretty
+constraining assumptions
+
+00:20:04.070 --> 00:20:06.810
+on the form factor of the code
+to have to look like this.
+
+00:20:06.810 --> 00:20:08.690
+The method header has
+to look like this.
+
+00:20:08.690 --> 00:20:13.130
+On the other hand, if you look
+at a more recent benchmark,
+
+00:20:13.130 --> 00:20:15.250
+so there's one
+called ProgramBench.
+
+00:20:15.250 --> 00:20:17.110
+And the idea there
+is the model is
+
+00:20:17.110 --> 00:20:21.270
+given an executable, like
+FFmpeg or jq or grep,
+
+00:20:21.270 --> 00:20:25.110
+whatever your favorite
+CLI item tool is.
+
+00:20:25.110 --> 00:20:27.490
+Those are also
+technically unit tests.
+
+00:20:27.490 --> 00:20:30.120
+But the way that the
+model solution is asserted
+
+00:20:30.120 --> 00:20:32.500
+is it takes the
+model's codebase,
+
+00:20:32.500 --> 00:20:36.080
+compiles it into an
+executable, and then runs that.
+
+00:20:36.080 --> 00:20:40.200
+And the tests are formed
+as invocation of executable
+
+00:20:40.200 --> 00:20:43.120
+on an input with some
+flags, and asserting
+
+00:20:43.120 --> 00:20:45.160
+that the output
+artifact or standard
+
+00:20:45.160 --> 00:20:46.300
+output follows the thing.
+
+00:20:46.300 --> 00:20:49.160
+So the reason that's
+interesting is because they're
+
+00:20:49.160 --> 00:20:50.500
+both unit tests.
+
+00:20:50.500 --> 00:20:52.740
+But in the setting
+with ProgramBench,
+
+00:20:52.740 --> 00:20:55.180
+you're not constraining on
+the implementation anymore.
+
+00:20:55.180 --> 00:20:58.520
+You're saying like, hey,
+I am just at a higher
+
+00:20:58.520 --> 00:21:00.100
+order of abstraction.
+
+00:21:00.100 --> 00:21:02.180
+That is where I'm
+doing my verification.
+
+00:21:02.180 --> 00:21:04.280
+I'm not doing
+verification against what
+
+00:21:04.280 --> 00:21:05.622
+your codebase looks like.
+
+00:21:05.622 --> 00:21:07.080
+I'm doing verification
+against what
+
+00:21:07.080 --> 00:21:08.820
+your codebase compiles into.
+
+00:21:08.820 --> 00:21:10.920
+And so a nice way,
+if you get stuck,
+
+00:21:10.920 --> 00:21:14.080
+of like, oh, man, I really
+want to create this hard task,
+
+00:21:14.080 --> 00:21:16.920
+but the problem is that
+my verification can't
+
+00:21:16.920 --> 00:21:20.080
+be too fine-grained in the sense
+that it constrains the solution
+
+00:21:20.080 --> 00:21:24.620
+space, then a way to
+think about it is like,
+
+00:21:24.620 --> 00:21:26.720
+how do you go one
+order of abstraction
+
+00:21:26.720 --> 00:21:30.435
+up in terms of where
+your verification sits?
+
+00:21:30.435 --> 00:21:31.560
+Hopefully, that made sense.
+
+00:21:31.560 --> 00:21:34.900
+That's just a very spelled
+out explanation of what
+
+00:21:34.900 --> 00:21:36.580
+this diagram is showing.
+
+00:21:36.580 --> 00:21:37.700
+We've talked about this.
+
+00:21:37.700 --> 00:21:40.820
+So the big constraints
+here is that ultimately,
+
+00:21:40.820 --> 00:21:43.520
+even in ProgramBench,
+you could say--
+
+00:21:43.520 --> 00:21:45.480
+so for ProgramBench, you
+could say, all right,
+
+00:21:45.480 --> 00:21:48.620
+the underlying capability
+of the task or the benchmark
+
+00:21:48.620 --> 00:21:51.860
+is you want to test a
+model's ability to generate
+
+00:21:51.860 --> 00:21:53.760
+a repository from scratch.
+
+00:21:53.760 --> 00:21:55.320
+That's the goal.
+
+00:21:55.320 --> 00:21:59.380
+Oh, can a model vibe code
+something really, really cool?
+
+00:21:59.380 --> 00:22:02.120
+Now, with something
+like ProgramBench,
+
+00:22:02.120 --> 00:22:05.540
+it's still problematic, because
+the verification is still
+
+00:22:05.540 --> 00:22:09.100
+constraining what your
+program must look like.
+
+00:22:09.100 --> 00:22:11.460
+If you're re-implementing
+FFmpeg and you're
+
+00:22:11.460 --> 00:22:14.620
+doing testing against
+executable invocations,
+
+00:22:14.620 --> 00:22:17.900
+then the verification is still
+implying that, OK, the model has
+
+00:22:17.900 --> 00:22:20.220
+to ingest an MOV
+file, and the flag
+
+00:22:20.220 --> 00:22:21.960
+has to be named
+this exact thing.
+
+00:22:21.960 --> 00:22:25.460
+So prescriptive just
+means that by virtue
+
+00:22:25.460 --> 00:22:28.030
+of how the verification
+is presented
+
+00:22:28.030 --> 00:22:30.610
+in that it's against this
+level of abstraction,
+
+00:22:30.610 --> 00:22:33.230
+whether it's a function or
+an executable invocation
+
+00:22:33.230 --> 00:22:36.750
+or something higher, that the
+abstraction itself becomes
+
+00:22:36.750 --> 00:22:38.930
+something that's necessary.
+
+00:22:38.930 --> 00:22:41.390
+So it's not purely open ended.
+
+00:22:41.390 --> 00:22:43.190
+Does that make sense, hopefully?
+
+00:22:43.190 --> 00:22:43.690
+All right.
+
+00:22:43.690 --> 00:22:44.410
+I see some nods.
+
+00:22:44.410 --> 00:22:45.070
+Great.
+
+00:22:45.070 --> 00:22:46.490
+Static, we've talked about.
+
+00:22:46.490 --> 00:22:48.230
+They don't really
+evolve over time.
+
+00:22:48.230 --> 00:22:54.150
+And reductive is echoing that
+idea earlier on of like, OK, I
+
+00:22:54.150 --> 00:22:58.230
+want a model to
+implement some solution.
+
+00:22:58.230 --> 00:23:01.270
+Are the tests actually
+representing full coverage
+
+00:23:01.270 --> 00:23:02.690
+of that solution space?
+
+00:23:02.690 --> 00:23:06.990
+And depending on your task, that
+can be very, very difficult.
+
+00:23:06.990 --> 00:23:08.190
+I want to do--
+
+00:23:08.190 --> 00:23:11.790
+I mean, this is a very
+theoretical computer science
+
+00:23:11.790 --> 00:23:12.330
+problem.
+
+00:23:12.330 --> 00:23:15.470
+If you want to empirically
+verify that a model does
+
+00:23:15.470 --> 00:23:21.070
+Fibonacci properly, you can
+write the tests for the first
+
+00:23:21.070 --> 00:23:24.710
+1,000 Fibonacci numbers, but
+then maybe you don't have tests
+
+00:23:24.710 --> 00:23:27.080
+for the 1,001 Fibonacci number.
+
+00:23:27.080 --> 00:23:29.827
+And so certainly
+with that example,
+
+00:23:29.827 --> 00:23:31.660
+you can talk about
+formal methods and stuff.
+
+00:23:31.660 --> 00:23:34.400
+But anyway, the point is that
+sometimes your unit tests
+
+00:23:34.400 --> 00:23:37.440
+might not actually cover the
+whole solution space that well.
+
+00:23:37.440 --> 00:23:43.320
+So given these
+weaknesses, which mainly
+
+00:23:43.320 --> 00:23:48.520
+have revolved around the
+staticness and a lack of nuance
+
+00:23:48.520 --> 00:23:52.080
+and a lack of potentially
+not full coverage.
+
+00:23:52.080 --> 00:23:54.140
+Then the flip side
+of it is like,
+
+00:23:54.140 --> 00:23:56.300
+all right, well, a
+human does the task,
+
+00:23:56.300 --> 00:23:57.600
+just get the human to grade it.
+
+00:23:57.600 --> 00:23:59.420
+So we won't spend
+too much time here.
+
+00:23:59.420 --> 00:24:03.960
+This is very much like the
+MT-Bench Chatbot Arena stuff
+
+00:24:03.960 --> 00:24:05.960
+that we've talked about before.
+
+00:24:05.960 --> 00:24:09.760
+You just have people look at
+and vote over the responses.
+
+00:24:09.760 --> 00:24:12.000
+Now, the main
+interesting thing here
+
+00:24:12.000 --> 00:24:14.280
+is that people have gotten
+more creative with how
+
+00:24:14.280 --> 00:24:15.800
+they use human annotation.
+
+00:24:15.800 --> 00:24:19.320
+So with Chatbot Arena,
+you just vote between two
+
+00:24:19.320 --> 00:24:20.800
+open-ended questions.
+
+00:24:20.800 --> 00:24:25.660
+But with GDPval, which
+is an evaluation created
+
+00:24:25.660 --> 00:24:28.860
+by some folks at OpenAI,
+that takes a look
+
+00:24:28.860 --> 00:24:32.148
+at this suite of economically
+very useful tasks.
+
+00:24:32.148 --> 00:24:33.940
+And if you look at the
+tasks, a lot of them
+
+00:24:33.940 --> 00:24:37.220
+are finance things or
+whatever, and they're
+
+00:24:37.220 --> 00:24:40.940
+operating over spreadsheets or
+a lot of Microsoft Office-type
+
+00:24:40.940 --> 00:24:43.640
+things that a lot of
+white-collar work uses.
+
+00:24:43.640 --> 00:24:46.900
+So in this case, yes,
+they use human grading,
+
+00:24:46.900 --> 00:24:50.300
+because it's difficult to write
+unit tests for a PowerPoint
+
+00:24:50.300 --> 00:24:54.340
+slide or for an Excel
+sheet in the sense
+
+00:24:54.340 --> 00:24:56.680
+that, yeah, the human just
+has to answer a question.
+
+00:24:56.680 --> 00:24:58.940
+It doesn't actually
+matter whether column A
+
+00:24:58.940 --> 00:25:00.440
+is this and column B is this.
+
+00:25:00.440 --> 00:25:02.980
+So to accommodate for
+all of that flexibility
+
+00:25:02.980 --> 00:25:06.340
+in the original
+release, GDPval talks
+
+00:25:06.340 --> 00:25:08.360
+about how they use
+human experts to grade,
+
+00:25:08.360 --> 00:25:11.260
+and they show that,
+wow, I think it's
+
+00:25:11.260 --> 00:25:14.100
+GPT-4 or something at
+the time or 5, something
+
+00:25:14.100 --> 00:25:17.580
+was very, very good at this.
+
+00:25:17.580 --> 00:25:21.940
+And then for Co-Gym, which is
+from Diyi's group by Yijia,
+
+00:25:21.940 --> 00:25:24.270
+again, this is
+another setting where
+
+00:25:24.270 --> 00:25:27.530
+you have an agent
+collaborate with a human,
+
+00:25:27.530 --> 00:25:30.750
+and there you have
+the person grade how
+
+00:25:30.750 --> 00:25:32.410
+well did that collaboration go.
+
+00:25:32.410 --> 00:25:37.590
+So the nice thing about-- the
+commonality between these tasks
+
+00:25:37.590 --> 00:25:42.350
+is that unit tests don't really
+work here, because your solution
+
+00:25:42.350 --> 00:25:44.070
+space is very large,
+and it's kind of
+
+00:25:44.070 --> 00:25:48.430
+very subject to the whims of how
+the task worker executes on it.
+
+00:25:48.430 --> 00:25:52.750
+You could try to make unit tests
+work by making your problem
+
+00:25:52.750 --> 00:25:54.390
+statement super explicit.
+
+00:25:54.390 --> 00:25:57.310
+For example-- I don't
+know-- if for GDPval, you
+
+00:25:57.310 --> 00:26:00.590
+can imagine one of the tasks
+is vetting an S-1 filing
+
+00:26:00.590 --> 00:26:01.950
+or something like that.
+
+00:26:01.950 --> 00:26:05.290
+Now, you could frame the task
+as, OK, when you do this,
+
+00:26:05.290 --> 00:26:10.950
+make sure your Excel sheet
+is named S-1 Anthropic.xlsx.
+
+00:26:10.950 --> 00:26:14.170
+And that column A, B, C, D have
+to look like this or whatever.
+
+00:26:14.170 --> 00:26:16.550
+But then that's where,
+by virtue of making
+
+00:26:16.550 --> 00:26:19.050
+the verification for
+unit testing work,
+
+00:26:19.050 --> 00:26:21.990
+your problem statement suddenly
+become super prescriptive.
+
+00:26:21.990 --> 00:26:26.210
+So this tug-of-war between the
+prescriptiveness of the problem
+
+00:26:26.210 --> 00:26:29.370
+statement and then the
+comprehensiveness of the unit
+
+00:26:29.370 --> 00:26:32.210
+test, you can break
+out of it by having
+
+00:26:32.210 --> 00:26:35.690
+a human judge in the loop,
+because human grading,
+
+00:26:35.690 --> 00:26:38.650
+we're treating it
+essentially as we're
+
+00:26:38.650 --> 00:26:40.390
+the oracles of
+what we want done.
+
+00:26:40.390 --> 00:26:46.210
+But then, of course, we're very
+expensive, and rightfully so.
+
+00:26:46.210 --> 00:26:48.650
+I hope it stays that way.
+
+00:26:48.650 --> 00:26:52.230
+So certainly, you need to pay
+humans to annotate the test.
+
+00:26:52.230 --> 00:26:56.470
+The bigger potential
+issue is more so, to me,
+
+00:26:56.470 --> 00:26:59.130
+I think, disagreement.
+
+00:26:59.130 --> 00:27:00.707
+It's not deterministic code.
+
+00:27:00.707 --> 00:27:02.790
+If you have the same
+solution, the same unit test,
+
+00:27:02.790 --> 00:27:05.970
+and you run it multiple times,
+barring the unit test being
+
+00:27:05.970 --> 00:27:09.010
+flaky, you're going to get
+pass or fail every single time.
+
+00:27:09.010 --> 00:27:11.330
+You might not even
+get consistency
+
+00:27:11.330 --> 00:27:12.870
+from the same human grader.
+
+00:27:12.870 --> 00:27:16.650
+And so that's something
+to account for.
+
+00:27:16.650 --> 00:27:19.530
+One day, you wake up, and
+you look at the same rubric,
+
+00:27:19.530 --> 00:27:21.540
+and you interpret it a
+little bit differently.
+
+00:27:21.540 --> 00:27:25.080
+And so it's not that human
+grading is not good to use.
+
+00:27:25.080 --> 00:27:29.520
+And disagreement is
+not a Achilles' heel.
+
+00:27:29.520 --> 00:27:30.680
+You can use human graders.
+
+00:27:30.680 --> 00:27:35.100
+But then the expectation is that
+you have done some confidence
+
+00:27:35.100 --> 00:27:39.740
+interval, statistical testing to
+ensure that the human grading is
+
+00:27:39.740 --> 00:27:41.560
+reliable and reproducible.
+
+00:27:41.560 --> 00:27:45.580
+But even then, that's costly
+and difficult and hard to rerun.
+
+00:27:45.580 --> 00:27:49.780
+So that motivates very well of
+like, OK, well, language models
+
+00:27:49.780 --> 00:27:51.340
+are getting so good.
+
+00:27:51.340 --> 00:27:53.740
+Why don't we use
+them as a stand-in
+
+00:27:53.740 --> 00:27:55.880
+for humans more and more?
+
+00:27:55.880 --> 00:27:58.420
+And that will
+constitute the next 30
+
+00:27:58.420 --> 00:28:00.340
+minutes of today's lecture.
+
+00:28:00.340 --> 00:28:04.500
+So to preface it a little bit,
+with language model as judge,
+
+00:28:04.500 --> 00:28:07.260
+there's a couple of
+ways that we generally
+
+00:28:07.260 --> 00:28:12.680
+can frame the way
+judgment is carried out.
+
+00:28:12.680 --> 00:28:16.120
+So generally, you can think
+of it as here's a solution.
+
+00:28:16.120 --> 00:28:17.120
+Here's a model.
+
+00:28:17.120 --> 00:28:20.270
+Here's either some rubric--
+
+00:28:20.270 --> 00:28:21.630
+sorry.
+
+00:28:21.630 --> 00:28:23.350
+Here's the model.
+
+00:28:23.350 --> 00:28:25.770
+Here's a rubric and a solution.
+
+00:28:25.770 --> 00:28:28.410
+The model applies the
+rubric to the solution.
+
+00:28:28.410 --> 00:28:30.770
+The alternative is
+here's the model.
+
+00:28:30.770 --> 00:28:32.090
+Here's two solutions.
+
+00:28:32.090 --> 00:28:33.770
+The model chooses
+between the two,
+
+00:28:33.770 --> 00:28:35.730
+or it does some
+ranking-related thing.
+
+00:28:35.730 --> 00:28:39.890
+So reference based and rubric
+scoring and assertions.
+
+00:28:39.890 --> 00:28:41.770
+This is kind of
+like, hey, model.
+
+00:28:41.770 --> 00:28:44.070
+Here's a rubric, or
+here's some checklist
+
+00:28:44.070 --> 00:28:46.670
+of things that needs
+to happen or some text.
+
+00:28:46.670 --> 00:28:50.810
+Apply this body of
+text to this artifact.
+
+00:28:50.810 --> 00:28:54.330
+And so those are the
+specific instantiations.
+
+00:28:54.330 --> 00:28:56.150
+The pairwise one,
+which we've seen
+
+00:28:56.150 --> 00:28:59.490
+over and over and over again,
+is the Chatbot Arena one.
+
+00:28:59.490 --> 00:29:02.210
+Here's A. Here's B. Pick
+the one that you like more.
+
+00:29:02.210 --> 00:29:04.437
+And sometimes in
+there, when it's
+
+00:29:04.437 --> 00:29:06.270
+supposed to pick the
+one that it likes more,
+
+00:29:06.270 --> 00:29:07.520
+you can put a rubric in there.
+
+00:29:07.520 --> 00:29:09.490
+So conceptually pretty
+straightforward.
+
+00:29:09.490 --> 00:29:11.930
+I think it just looks
+like what's on the right.
+
+00:29:11.930 --> 00:29:13.950
+But yeah.
+
+00:29:13.950 --> 00:29:18.990
+And so we'll dive deeply into
+this in the next set of slides.
+
+00:29:18.990 --> 00:29:21.850
+But again, the nice
+thing is that--
+
+00:29:21.850 --> 00:29:23.970
+the nice thing with
+LLM-as-a-judge is that you can
+
+00:29:23.970 --> 00:29:28.290
+imagine it doing the full
+spectrum of both unit tests
+
+00:29:28.290 --> 00:29:31.770
+and humans in that, yes, you
+can write some things where
+
+00:29:31.770 --> 00:29:34.810
+it's like you do want the
+language model to check that
+
+00:29:34.810 --> 00:29:36.930
+for this GDPval question that--
+
+00:29:36.930 --> 00:29:37.930
+I don't know.
+
+00:29:37.930 --> 00:29:40.570
+When it filed this financial
+form or, I don't know,
+
+00:29:40.570 --> 00:29:43.290
+TaxBench or something
+like that, it
+
+00:29:43.290 --> 00:29:46.530
+has to put down your Social
+Security number or your match
+
+00:29:46.530 --> 00:29:47.030
+number.
+
+00:29:47.030 --> 00:29:48.510
+There's no way around it.
+
+00:29:48.510 --> 00:29:50.470
+And so the language
+model as judge.
+
+00:29:50.470 --> 00:29:52.070
+It should be able to do that.
+
+00:29:52.070 --> 00:29:56.290
+On the other hand,
+if it's like, OK--
+
+00:29:56.290 --> 00:29:59.490
+I don't know for TaxBench what
+an open-ended preference is.
+
+00:29:59.490 --> 00:30:01.770
+Maybe the shady or
+gray-area things
+
+00:30:01.770 --> 00:30:05.770
+where the model applies
+your deductions very well
+
+00:30:05.770 --> 00:30:06.418
+or whatever.
+
+00:30:06.418 --> 00:30:07.710
+And so there's no exact answer.
+
+00:30:07.710 --> 00:30:10.670
+The point of-- sorry,
+that was a weird analogy.
+
+00:30:10.670 --> 00:30:13.690
+But the point is to say that,
+if you look at the spectrum
+
+00:30:13.690 --> 00:30:16.680
+of benchmarks that
+use LLM-as-a-judge,
+
+00:30:16.680 --> 00:30:22.120
+you see this range of both exact
+checks and also more open ended.
+
+00:30:22.120 --> 00:30:24.340
+Tell me what you think,
+but this is generally
+
+00:30:24.340 --> 00:30:25.780
+what I'm looking for.
+
+00:30:25.780 --> 00:30:29.240
+And so again,
+postlecture, if you want,
+
+00:30:29.240 --> 00:30:33.340
+you can just look at that table
+from the original first slide
+
+00:30:33.340 --> 00:30:34.860
+and the section.
+
+00:30:34.860 --> 00:30:37.920
+But there's pros and
+cons to all of them.
+
+00:30:37.920 --> 00:30:40.613
+So before we dive deeply
+into LLM-as-a-judge,
+
+00:30:40.613 --> 00:30:42.280
+when you think about
+your homework, too,
+
+00:30:42.280 --> 00:30:44.100
+and how you're going
+to do grading there,
+
+00:30:44.100 --> 00:30:47.340
+you can just do these checks and
+balances and weighing of which
+
+00:30:47.340 --> 00:30:49.060
+one's better and
+which one's not.
+
+00:30:49.060 --> 00:30:54.740
+Any questions before we
+move on to LLM-as-a-judge?
+
+00:30:54.740 --> 00:30:55.860
+OK, cool.
+
+00:30:55.860 --> 00:30:56.440
+All right.
+
+00:30:56.440 --> 00:31:02.020
+So LLM-as-a-judge has shown up
+in a lot of different ways over
+
+00:31:02.020 --> 00:31:02.700
+time.
+
+00:31:02.700 --> 00:31:05.460
+I think even before
+language models
+
+00:31:05.460 --> 00:31:08.540
+as we know them today in terms
+of transformers and attention
+
+00:31:08.540 --> 00:31:13.100
+and blah, blah,
+blah, we have tried
+
+00:31:13.100 --> 00:31:18.350
+to use artificial intelligence
+in the most general term
+
+00:31:18.350 --> 00:31:20.630
+to do human judgment.
+
+00:31:20.630 --> 00:31:22.730
+So we're not going to
+focus on those things.
+
+00:31:22.730 --> 00:31:28.030
+We're just going to talk about
+post-2018, 2019 innovations that
+
+00:31:28.030 --> 00:31:34.550
+came with BERT and ELMo and
+the early-on modern LLMs that
+
+00:31:34.550 --> 00:31:36.250
+came about in 2017 and stuff.
+
+00:31:36.250 --> 00:31:38.570
+So I'm going to break it
+down into three phases.
+
+00:31:38.570 --> 00:31:42.150
+So the first one is
+if you guys remember
+
+00:31:42.150 --> 00:31:46.750
+from the benchmark
+lecture last week where
+
+00:31:46.750 --> 00:31:50.470
+we talked about all these
+examination-style benchmarks
+
+00:31:50.470 --> 00:31:52.090
+and whatever, and
+even before that--
+
+00:31:52.090 --> 00:31:54.550
+sorry, when we talked
+about the canonical things,
+
+00:31:54.550 --> 00:31:58.490
+like entailment or
+stuff like that.
+
+00:31:58.490 --> 00:32:00.870
+We'll talk about how we use
+language models to replace
+
+00:32:00.870 --> 00:32:03.328
+things like BLEU score and
+exact match and stuff like that,
+
+00:32:03.328 --> 00:32:05.245
+and we'll talk about
+human preference and then
+
+00:32:05.245 --> 00:32:05.970
+human action.
+
+00:32:05.970 --> 00:32:08.870
+And you've read the
+slide at this point.
+
+00:32:08.870 --> 00:32:09.410
+So cool.
+
+00:32:09.410 --> 00:32:10.090
+Let's dive in.
+
+00:32:10.090 --> 00:32:14.130
+So one of the first papers
+to take a look at this,
+
+00:32:14.130 --> 00:32:15.990
+or I guess it's a
+little bit more modern,
+
+00:32:15.990 --> 00:32:19.530
+but address this question
+quite specifically,
+
+00:32:19.530 --> 00:32:21.170
+is this paper called G-Eval.
+
+00:32:21.170 --> 00:32:23.730
+So the idea here
+is that before we
+
+00:32:23.730 --> 00:32:28.430
+would grade text summarization
+by taking a document,
+
+00:32:28.430 --> 00:32:32.150
+having gotten a reference
+summary from somewhere,
+
+00:32:32.150 --> 00:32:34.090
+and then the model
+generates the summary,
+
+00:32:34.090 --> 00:32:37.610
+and then we compare the
+summary against the reference
+
+00:32:37.610 --> 00:32:39.230
+by doing n-gram overlap.
+
+00:32:39.230 --> 00:32:42.490
+And so the idea there
+is that, OK, in theory,
+
+00:32:42.490 --> 00:32:45.970
+we want a model to
+generate a summary that
+
+00:32:45.970 --> 00:32:50.690
+shares a similar set of tokens
+and says a similar set of things
+
+00:32:50.690 --> 00:32:54.030
+as some reference written
+by some human expert.
+
+00:32:54.030 --> 00:32:55.970
+So remember, this is
+before the language
+
+00:32:55.970 --> 00:32:58.670
+models that we have today
+were generating text is cheap.
+
+00:32:58.670 --> 00:33:00.810
+We're talking about
+seven years ago
+
+00:33:00.810 --> 00:33:03.890
+when generating
+text was less cheap.
+
+00:33:03.890 --> 00:33:07.750
+So as you can imagine also
+within your homework--
+
+00:33:07.750 --> 00:33:11.780
+remember with BM25, I
+think you guys have all
+
+00:33:11.780 --> 00:33:13.580
+been doing the quizzes.
+
+00:33:13.580 --> 00:33:15.880
+Even there, folks have
+identified, OK, well,
+
+00:33:15.880 --> 00:33:18.700
+one of the issues with
+BM25 is that, if you have
+
+00:33:18.700 --> 00:33:20.540
+a query that has the word--
+
+00:33:20.540 --> 00:33:26.940
+I don't know-- queen in it and
+it's looking for similar text,
+
+00:33:26.940 --> 00:33:29.460
+it's not going to
+match with text
+
+00:33:29.460 --> 00:33:32.340
+that has empress or
+princess or things that
+
+00:33:32.340 --> 00:33:35.720
+have meaning-level similarity,
+but no semantic similarity.
+
+00:33:35.720 --> 00:33:40.180
+And so you can apply
+the same skepticism
+
+00:33:40.180 --> 00:33:43.960
+to n-gram overlap grading
+for summarization.
+
+00:33:43.960 --> 00:33:48.600
+It doesn't account for those
+meaning-level similarity.
+
+00:33:48.600 --> 00:33:50.720
+So they do this on two tasks.
+
+00:33:50.720 --> 00:33:52.800
+There's also the
+dialogue generation one.
+
+00:33:52.800 --> 00:33:57.820
+So this is pretty
+straightforward.
+
+00:33:57.820 --> 00:34:01.000
+Instead of using n-gram
+overlap, grade it with a person.
+
+00:34:01.000 --> 00:34:02.560
+The main thing-- oh, sorry.
+
+00:34:02.560 --> 00:34:05.460
+Instead of n-gram overlap, grade
+it with a language model, not
+
+00:34:05.460 --> 00:34:06.580
+a person.
+
+00:34:06.580 --> 00:34:08.780
+The main thing to
+pay attention to
+
+00:34:08.780 --> 00:34:13.170
+is that very quickly
+in this paper,
+
+00:34:13.170 --> 00:34:16.510
+they noticed that setting the
+model at a certain temperature
+
+00:34:16.510 --> 00:34:21.230
+or whatever, it's not going
+to give it the same score
+
+00:34:21.230 --> 00:34:22.250
+every single time.
+
+00:34:22.250 --> 00:34:25.389
+So the task setup is
+here's the summary.
+
+00:34:25.389 --> 00:34:28.730
+Here's maybe the reference
+summary, or something like that,
+
+00:34:28.730 --> 00:34:31.650
+score it on a scale
+of one to five.
+
+00:34:31.650 --> 00:34:37.230
+If you run the language model
+on the same reference model's
+
+00:34:37.230 --> 00:34:39.350
+proposed solution pair,
+you don't actually
+
+00:34:39.350 --> 00:34:40.770
+get the same number every time.
+
+00:34:40.770 --> 00:34:45.750
+So this is, I think, very early
+on in a very distinct flavor
+
+00:34:45.750 --> 00:34:49.250
+echoes this pass@k case stuff
+that we'll talk about before.
+
+00:34:49.250 --> 00:34:52.510
+So to account for that variance,
+they do multiple rollouts,
+
+00:34:52.510 --> 00:34:55.418
+and that's where you get this
+distribution on the bottom here,
+
+00:34:55.418 --> 00:34:57.710
+and then you simply take the
+weight of the distribution
+
+00:34:57.710 --> 00:34:59.470
+or the average.
+
+00:34:59.470 --> 00:35:04.510
+So that's a very simple
+way to express that.
+
+00:35:04.510 --> 00:35:07.950
+Oh, hey, in our table,
+we show that compared
+
+00:35:07.950 --> 00:35:13.650
+to these traditional, compare
+the semantic form of the text,
+
+00:35:13.650 --> 00:35:17.090
+and you have these big
+compositions of heuristics
+
+00:35:17.090 --> 00:35:21.330
+that do this, or they do some
+clever statistical modeling
+
+00:35:21.330 --> 00:35:23.690
+of the text as a
+distribution and then compare
+
+00:35:23.690 --> 00:35:25.930
+those distributions.
+
+00:35:25.930 --> 00:35:28.390
+Let's throw away
+all that complexity.
+
+00:35:28.390 --> 00:35:30.350
+Turns out the models
+are pretty dang good.
+
+00:35:30.350 --> 00:35:33.690
+And so what they
+show here is they
+
+00:35:33.690 --> 00:35:38.930
+show how well each metric
+correlates with a human's
+
+00:35:38.930 --> 00:35:41.150
+score along the same dimension.
+
+00:35:41.150 --> 00:35:46.570
+So both the language-- the
+model is going to-- the human
+
+00:35:46.570 --> 00:35:52.450
+given a human annotation pool,
+given all of these qualities
+
+00:35:52.450 --> 00:35:55.830
+that you're looking for in your
+summary, is rating all of them.
+
+00:35:55.830 --> 00:35:57.570
+And then they see
+how well this metric
+
+00:35:57.570 --> 00:36:02.830
+correlates with the human
+score or preference there.
+
+00:36:02.830 --> 00:36:06.010
+So I think a lot of
+the ideas in this paper
+
+00:36:06.010 --> 00:36:09.640
+get developed and become
+their own things later on.
+
+00:36:09.640 --> 00:36:12.280
+But even here, you can see
+some sentiment of like,
+
+00:36:12.280 --> 00:36:15.020
+OK, we need to show
+that the language
+
+00:36:15.020 --> 00:36:18.980
+model is capable of
+supplanting whatever
+
+00:36:18.980 --> 00:36:20.840
+the traditional metric was.
+
+00:36:20.840 --> 00:36:22.460
+And a good way to
+show this is that it
+
+00:36:22.460 --> 00:36:23.720
+aligns with human preference.
+
+00:36:23.720 --> 00:36:26.540
+And you're going to see
+this echoed again and again
+
+00:36:26.540 --> 00:36:29.460
+throughout this entire section.
+
+00:36:29.460 --> 00:36:29.980
+Cool.
+
+00:36:29.980 --> 00:36:34.940
+And so GPTScore does something
+quite similar as well,
+
+00:36:34.940 --> 00:36:38.880
+but it starts to
+generalize things.
+
+00:36:38.880 --> 00:36:42.400
+So beyond just
+here's a reference,
+
+00:36:42.400 --> 00:36:44.320
+and then here's what
+the model generated.
+
+00:36:44.320 --> 00:36:45.260
+Compare the two.
+
+00:36:45.260 --> 00:36:49.820
+This is a little bit what
+happened with T5 from a modeling
+
+00:36:49.820 --> 00:36:51.820
+perspective when we
+took all those tasks
+
+00:36:51.820 --> 00:36:56.820
+and united them under the
+same general given an input,
+
+00:36:56.820 --> 00:36:58.540
+generated an output formulation.
+
+00:36:58.540 --> 00:37:02.500
+For GPTScore, they expand
+this to a whole suite
+
+00:37:02.500 --> 00:37:05.270
+of different types
+of tasks and also
+
+00:37:05.270 --> 00:37:06.850
+different types of dimensions.
+
+00:37:06.850 --> 00:37:09.190
+So I think that this
+table is probably
+
+00:37:09.190 --> 00:37:11.110
+the main takeaway from it.
+
+00:37:11.110 --> 00:37:14.890
+So summarization, dialogue,
+machine translation
+
+00:37:14.890 --> 00:37:17.590
+slash Google Translate.
+
+00:37:17.590 --> 00:37:20.430
+And I think a couple--
+
+00:37:20.430 --> 00:37:23.290
+I guess not too many in this.
+
+00:37:23.290 --> 00:37:25.730
+But then you also have
+all these dimensions.
+
+00:37:25.730 --> 00:37:28.790
+So from the previous
+paper, we saw in that table
+
+00:37:28.790 --> 00:37:30.150
+there were four dimensions.
+
+00:37:30.150 --> 00:37:34.630
+You can get really, really
+thorough and granular with how
+
+00:37:34.630 --> 00:37:36.250
+do you rate a body of text.
+
+00:37:36.250 --> 00:37:38.870
+I think the funny
+thing about this
+
+00:37:38.870 --> 00:37:41.650
+is, if you look at
+papers in this era,
+
+00:37:41.650 --> 00:37:44.830
+you'll typically see
+that a lot of them
+
+00:37:44.830 --> 00:37:52.190
+tackle grading of text by
+being very, very comprehensive
+
+00:37:52.190 --> 00:37:57.150
+and exhaustive in their listing
+of what makes a body of text
+
+00:37:57.150 --> 00:37:59.550
+good, and those
+typically cater it
+
+00:37:59.550 --> 00:38:05.273
+for one type of task,
+a text generation task.
+
+00:38:05.273 --> 00:38:06.690
+And then what
+typically happens is
+
+00:38:06.690 --> 00:38:09.910
+that when language
+models come around,
+
+00:38:09.910 --> 00:38:11.410
+people decide, oh,
+actually, you can
+
+00:38:11.410 --> 00:38:14.508
+unify these tasks both in
+terms of how they're presented
+
+00:38:14.508 --> 00:38:16.050
+to the model and
+how they're expected
+
+00:38:16.050 --> 00:38:19.290
+to output their solution and
+then in terms of their grading
+
+00:38:19.290 --> 00:38:19.790
+as well.
+
+00:38:19.790 --> 00:38:22.530
+And so you see the repetition
+of this aggregation
+
+00:38:22.530 --> 00:38:26.010
+that we saw with separate
+linguistics benchmarks
+
+00:38:26.010 --> 00:38:28.910
+becoming SuperGLUE and
+MMLU and stuff like that.
+
+00:38:28.910 --> 00:38:32.090
+And you're seeing that happen
+also at the verification level
+
+00:38:32.090 --> 00:38:32.630
+itself.
+
+00:38:32.630 --> 00:38:34.690
+So the funny thing
+is we do this.
+
+00:38:34.690 --> 00:38:37.010
+And then at some
+point, especially when
+
+00:38:37.010 --> 00:38:39.670
+Chatbot Arena and MT
+Arena come around,
+
+00:38:39.670 --> 00:38:41.570
+they just decide,
+all right, the human
+
+00:38:41.570 --> 00:38:44.230
+is just going to-- the human
+just represents all of this.
+
+00:38:44.230 --> 00:38:47.210
+So we're not going to get
+super granular and specific
+
+00:38:47.210 --> 00:38:53.270
+with how we break down the
+quality of text anymore.
+
+00:38:53.270 --> 00:38:56.730
+But again, they do
+this big sweeping run,
+
+00:38:56.730 --> 00:39:01.070
+19 language models of varying
+sizes on four different tasks.
+
+00:39:01.070 --> 00:39:03.840
+Those 22 aspects
+that we talked about.
+
+00:39:03.840 --> 00:39:06.220
+They run a bunch of
+data sets through this,
+
+00:39:06.220 --> 00:39:10.220
+and then they show that,
+oh, using a language
+
+00:39:10.220 --> 00:39:12.763
+model as grading is
+just more correlated
+
+00:39:12.763 --> 00:39:13.680
+with human preference.
+
+00:39:13.680 --> 00:39:15.395
+So it's the same
+story as before.
+
+00:39:15.395 --> 00:39:17.020
+The point of this
+paper is just to show
+
+00:39:17.020 --> 00:39:21.640
+that it gets expanded
+to more tasks,
+
+00:39:21.640 --> 00:39:24.500
+and the conclusions
+hold across more models.
+
+00:39:24.500 --> 00:39:26.140
+Cool.
+
+00:39:26.140 --> 00:39:30.780
+And then this paper just
+outright asks the question that,
+
+00:39:30.780 --> 00:39:35.140
+is the fundamental research
+question behind language
+
+00:39:35.140 --> 00:39:36.780
+models as a judge?
+
+00:39:36.780 --> 00:39:42.120
+And this one starts to inspect
+more of the reliability.
+
+00:39:42.120 --> 00:39:45.620
+So again, human evaluation
+is hard to reproduce
+
+00:39:45.620 --> 00:39:47.160
+and unstable as
+we've talked about.
+
+00:39:47.160 --> 00:39:49.860
+It's difficult to
+do those reruns.
+
+00:39:49.860 --> 00:39:52.460
+So if we have a
+language model, can we
+
+00:39:52.460 --> 00:39:54.960
+check that it's aligned
+with the humans?
+
+00:39:54.960 --> 00:39:57.520
+And when it comes to
+comparisons with humans,
+
+00:39:57.520 --> 00:39:59.660
+is it sort of like--
+is the variance
+
+00:39:59.660 --> 00:40:02.980
+and how it answers or
+judges these things?
+
+00:40:02.980 --> 00:40:05.480
+How does it compare
+to human variance
+
+00:40:05.480 --> 00:40:07.860
+when presented with the
+same set of judgments?
+
+00:40:07.860 --> 00:40:12.860
+And so the setup is
+quite straightforward.
+
+00:40:12.860 --> 00:40:15.980
+So you give the language model
+identical instructions, samples,
+
+00:40:15.980 --> 00:40:20.120
+questions used with
+expert raters on these two
+
+00:40:20.120 --> 00:40:21.100
+general tasks here.
+
+00:40:21.100 --> 00:40:25.160
+So as you might notice
+here with the tasks,
+
+00:40:25.160 --> 00:40:27.880
+they're much more open
+ended than the ones
+
+00:40:27.880 --> 00:40:29.840
+that we were looking at before.
+
+00:40:29.840 --> 00:40:33.280
+And so open-ended
+story generation.
+
+00:40:33.280 --> 00:40:35.200
+And then, we present
+the language models
+
+00:40:35.200 --> 00:40:38.440
+and the human evaluators with a
+short description and the story
+
+00:40:38.440 --> 00:40:39.940
+to be evaluated.
+
+00:40:39.940 --> 00:40:42.980
+And then there's these
+four grading criteria.
+
+00:40:42.980 --> 00:40:46.620
+So unlike before where the
+solutions are a bit more exact,
+
+00:40:46.620 --> 00:40:49.080
+we're asking this
+question of, can it
+
+00:40:49.080 --> 00:40:52.120
+deal with open-ended
+tasks better?
+
+00:40:52.120 --> 00:40:55.740
+And so I guess the conclusion
+gets repeated here.
+
+00:40:55.740 --> 00:40:58.480
+But it's the same
+as before, which
+
+00:40:58.480 --> 00:41:00.650
+is like, yeah, the
+language models are super
+
+00:41:00.650 --> 00:41:02.550
+aligned with the
+experts, which is great.
+
+00:41:02.550 --> 00:41:04.650
+And they're actually
+quite stable in the sense
+
+00:41:04.650 --> 00:41:06.230
+that they give you
+the same answers,
+
+00:41:06.230 --> 00:41:09.990
+but they are more lenient than
+experts on unnatural text.
+
+00:41:09.990 --> 00:41:12.150
+So this line prefaces--
+
+00:41:12.150 --> 00:41:15.810
+I don't think we'll get to
+this explicitly as a paper
+
+00:41:15.810 --> 00:41:17.070
+in the lecture today.
+
+00:41:17.070 --> 00:41:20.050
+But if you're interested, this
+starts to lean into the separate
+
+00:41:20.050 --> 00:41:28.370
+research question of, if
+I have Opus 5.5, GPT-6.1--
+
+00:41:28.370 --> 00:41:30.310
+I don't know--
+Gemini 4 and Muse 1,
+
+00:41:30.310 --> 00:41:32.690
+and they all generate summaries
+or something like that.
+
+00:41:32.690 --> 00:41:35.790
+But my grading model
+is just Opus 5.5.
+
+00:41:35.790 --> 00:41:39.050
+Does Opus 5.5 grade
+its own stuff better
+
+00:41:39.050 --> 00:41:40.230
+compared to other models?
+
+00:41:40.230 --> 00:41:42.970
+And so that's a separate
+lineage of papers
+
+00:41:42.970 --> 00:41:45.110
+that this starts to hint at.
+
+00:41:45.110 --> 00:41:46.810
+We're not going
+to dive into that,
+
+00:41:46.810 --> 00:41:51.050
+but I think that is a very
+interesting set of a more
+
+00:41:51.050 --> 00:41:55.050
+specific category of
+LLM-as-a-judge robustness that
+
+00:41:55.050 --> 00:41:55.710
+we're checking.
+
+00:41:55.710 --> 00:42:01.300
+And so what they do show is
+that the models, at least a year
+
+00:42:01.300 --> 00:42:05.100
+or two ago, tend to have
+preferences for their own
+
+00:42:05.100 --> 00:42:08.180
+for their own generations.
+
+00:42:08.180 --> 00:42:08.680
+Cool.
+
+00:42:08.680 --> 00:42:11.880
+Now, we're going to move
+on to human preference.
+
+00:42:11.880 --> 00:42:14.400
+So before, we were
+talking about, all right,
+
+00:42:14.400 --> 00:42:17.520
+are language models better
+than traditional NLP metrics?
+
+00:42:17.520 --> 00:42:20.260
+And we came back and said
+yes for a lot of these.
+
+00:42:20.260 --> 00:42:27.020
+So as we saw the verification
+continues to rely on, oh--
+
+00:42:27.020 --> 00:42:30.020
+or validating the
+verification relies
+
+00:42:30.020 --> 00:42:32.600
+on showing that it's very
+aligned with human preference.
+
+00:42:32.600 --> 00:42:34.500
+So then the natural
+question is then,
+
+00:42:34.500 --> 00:42:37.140
+can language models just
+resemble human preference
+
+00:42:37.140 --> 00:42:37.840
+altogether?
+
+00:42:37.840 --> 00:42:40.740
+And so there's three
+questions that we'll answer
+
+00:42:40.740 --> 00:42:42.360
+across the next three papers.
+
+00:42:42.360 --> 00:42:44.840
+Can we learn a judge
+from human preferences?
+
+00:42:44.840 --> 00:42:49.060
+So if we have a language model,
+how do you post-train it or just
+
+00:42:49.060 --> 00:42:52.660
+do some data
+intervention on top of it
+
+00:42:52.660 --> 00:42:55.740
+to make it mimic the things
+that you and I prefer?
+
+00:42:55.740 --> 00:42:57.300
+Maybe it's an individual human.
+
+00:42:57.300 --> 00:43:01.000
+Usually, it's across a
+large population of humans.
+
+00:43:01.000 --> 00:43:04.460
+Can a prompted language model
+then stand in for human raters?
+
+00:43:04.460 --> 00:43:06.900
+So this is like, can it
+resemble our preferences?
+
+00:43:06.900 --> 00:43:09.700
+This is like, can it
+operationalize our preferences?
+
+00:43:09.700 --> 00:43:14.600
+And then the third, always
+the question is, all right,
+
+00:43:14.600 --> 00:43:18.720
+if we use a language model as
+a stand-in, how reliable is it?
+
+00:43:18.720 --> 00:43:22.960
+So I would say this
+area of research
+
+00:43:22.960 --> 00:43:25.120
+is quite interesting,
+because it does
+
+00:43:25.120 --> 00:43:28.560
+constitute a good amount of
+what-- oh, yes, question?
+
+00:43:28.560 --> 00:43:30.960
+[INAUDIBLE]
+
+00:43:30.960 --> 00:43:32.560
+Yes.
+
+00:43:32.560 --> 00:43:35.040
+This is referring
+to unnatural text.
+
+00:43:35.040 --> 00:43:36.840
+Oh, unnatural text.
+
+00:43:36.840 --> 00:43:41.280
+The question is, what the heck
+does unnatural text refer to?
+
+00:43:41.280 --> 00:43:44.440
+You can think of this as
+actually a very strange form
+
+00:43:44.440 --> 00:43:46.780
+of reward hacking.
+
+00:43:46.780 --> 00:43:47.860
+Maybe not strange.
+
+00:43:47.860 --> 00:43:49.600
+Maybe a simple thing is--
+
+00:43:49.600 --> 00:43:53.320
+we'll see this in a
+couple slides later.
+
+00:43:53.320 --> 00:43:55.050
+What they found
+with summarization
+
+00:43:55.050 --> 00:43:57.030
+and with some language
+model responses
+
+00:43:57.030 --> 00:43:59.490
+is that a language model
+grader will be biased
+
+00:43:59.490 --> 00:44:01.070
+towards longer responses.
+
+00:44:01.070 --> 00:44:05.950
+If you don't constrain how
+long your summarization can be
+
+00:44:05.950 --> 00:44:09.470
+and your grading rubric is
+not accounting for that,
+
+00:44:09.470 --> 00:44:11.528
+the model could
+just say, OK, I'm
+
+00:44:11.528 --> 00:44:13.570
+learning to generate a
+summarization where I just
+
+00:44:13.570 --> 00:44:15.750
+repeat the same sentence
+over and over again.
+
+00:44:15.750 --> 00:44:19.870
+It's a simple reward hack where
+the summary is one sentence.
+
+00:44:19.870 --> 00:44:22.750
+But if I just say the
+same sentence three times,
+
+00:44:22.750 --> 00:44:24.370
+for some reason,
+the LLM judge is
+
+00:44:24.370 --> 00:44:27.730
+going to grade something
+repeated three times better
+
+00:44:27.730 --> 00:44:29.610
+than that single sentence.
+
+00:44:29.610 --> 00:44:30.510
+Does that make sense?
+
+00:44:30.510 --> 00:44:31.930
+Did I lose [AUDIO OUT]?
+
+00:44:31.930 --> 00:44:33.110
+Yeah, exactly.
+
+00:44:33.110 --> 00:44:33.850
+[INAUDIBLE]
+
+00:44:33.850 --> 00:44:34.590
+Exactly.
+
+00:44:34.590 --> 00:44:35.290
+Exactly.
+
+00:44:35.290 --> 00:44:37.890
+So I think it's a great
+question that you point out,
+
+00:44:37.890 --> 00:44:41.730
+because especially in this
+regime of human preference
+
+00:44:41.730 --> 00:44:43.890
+and stuff like that,
+it is definitely
+
+00:44:43.890 --> 00:44:47.550
+gray in that we are projecting
+our own preferences onto it.
+
+00:44:47.550 --> 00:44:50.032
+And so unnatural in a
+very fine-grained sense
+
+00:44:50.032 --> 00:44:51.990
+could mean very different
+things to you and me.
+
+00:44:51.990 --> 00:44:53.780
+But I think in
+their case, they're
+
+00:44:53.780 --> 00:44:55.460
+just referring to
+everybody agrees
+
+00:44:55.460 --> 00:44:57.980
+that it's really weird if you
+have a summary that repeats
+
+00:44:57.980 --> 00:44:59.680
+the same sentence 10 times.
+
+00:44:59.680 --> 00:45:00.640
+Great question.
+
+00:45:00.640 --> 00:45:01.140
+Cool.
+
+00:45:01.140 --> 00:45:06.300
+So continuing here,
+I think something
+
+00:45:06.300 --> 00:45:08.660
+that I like about this
+research, that maybe it
+
+00:45:08.660 --> 00:45:11.220
+will be cool to you as well,
+is that a good amount of this
+
+00:45:11.220 --> 00:45:14.300
+actually constituted
+what openAI was doing
+
+00:45:14.300 --> 00:45:18.820
+early on where they were
+just a nonprofit publishing
+
+00:45:18.820 --> 00:45:19.720
+NeurIPS papers.
+
+00:45:19.720 --> 00:45:23.740
+And so, we'll dive
+into some of these.
+
+00:45:23.740 --> 00:45:27.820
+So one of the first ones
+that is quite popular, and I
+
+00:45:27.820 --> 00:45:31.080
+think we highlight this
+lineage of work specifically,
+
+00:45:31.080 --> 00:45:36.260
+is because this actually very
+much prefaced everything that
+
+00:45:36.260 --> 00:45:39.140
+led to RLHF, which I
+think hopefully people
+
+00:45:39.140 --> 00:45:41.360
+have talked about, if
+not in this course,
+
+00:45:41.360 --> 00:45:45.140
+then in separate
+language model courses
+
+00:45:45.140 --> 00:45:50.260
+where RLHF generally refers to
+this paradigm of reinforcement
+
+00:45:50.260 --> 00:45:53.740
+learning from human feedback
+where we took the base model.
+
+00:45:53.740 --> 00:45:56.080
+We applied SFT
+instruction tuning to it
+
+00:45:56.080 --> 00:45:58.160
+to be able to do
+dialogue, but this
+
+00:45:58.160 --> 00:46:02.793
+was one of the first instances
+of applying some post
+
+00:46:02.793 --> 00:46:08.480
+training/RL/preference based
+rewards to language models
+
+00:46:08.480 --> 00:46:09.960
+as a training technique.
+
+00:46:09.960 --> 00:46:13.220
+So I won't go into full
+detail about how it works,
+
+00:46:13.220 --> 00:46:16.200
+but it's very similar
+to the TRPO stuff
+
+00:46:16.200 --> 00:46:19.300
+that we talked about when
+we went over data and evals.
+
+00:46:19.300 --> 00:46:22.120
+So in this section,
+again, they start
+
+00:46:22.120 --> 00:46:26.520
+with a similar preface of
+ROUGE and reference summaries.
+
+00:46:26.520 --> 00:46:29.720
+This is still
+traditional NLP metrics.
+
+00:46:29.720 --> 00:46:33.060
+They only proxy quality, but
+they don't directly address it.
+
+00:46:33.060 --> 00:46:35.080
+So can we train a
+model to predict
+
+00:46:35.080 --> 00:46:36.940
+exactly what humans prefer?
+
+00:46:36.940 --> 00:46:40.160
+And so in this case,
+the modeling objective
+
+00:46:40.160 --> 00:46:44.840
+is less G-Eval in the
+way that, oh, you just
+
+00:46:44.840 --> 00:46:47.360
+see if the model produces
+scores that are similar,
+
+00:46:47.360 --> 00:46:51.370
+and it's more of we're showing
+that it's able to predict
+
+00:46:51.370 --> 00:46:52.430
+what a human predicts.
+
+00:46:52.430 --> 00:46:57.603
+So it's subtle, but the
+difference-- but again, I
+
+00:46:57.603 --> 00:46:59.270
+guess I don't know
+how to say it better.
+
+00:46:59.270 --> 00:47:02.450
+It's more about predicting
+what humans prefer,
+
+00:47:02.450 --> 00:47:03.510
+so modeling humans.
+
+00:47:03.510 --> 00:47:09.190
+And so I guess the motivation
+is quite similar to before.
+
+00:47:09.190 --> 00:47:11.670
+So don't worry if I lost
+you a little bit there.
+
+00:47:11.670 --> 00:47:16.330
+Ultimately, it's just seeing if
+models can gauge what we prefer.
+
+00:47:16.330 --> 00:47:18.530
+The more interesting
+thing about this paper
+
+00:47:18.530 --> 00:47:21.070
+is the training paradigm
+that they come up with.
+
+00:47:21.070 --> 00:47:25.150
+So first in evaluation paradigm,
+but then it lends itself very,
+
+00:47:25.150 --> 00:47:28.610
+very well into then
+training a language model,
+
+00:47:28.610 --> 00:47:31.530
+turning the benchmark
+into data, as we've seen
+
+00:47:31.530 --> 00:47:33.430
+repeated a lot in
+this course so far.
+
+00:47:33.430 --> 00:47:36.170
+So what they do
+is they basically
+
+00:47:36.170 --> 00:47:39.950
+just do LLM Arena at scale,
+and people are tapped into it.
+
+00:47:39.950 --> 00:47:44.150
+This is very much the data that
+LLM Arena has sold to companies.
+
+00:47:44.150 --> 00:47:46.150
+It's all this human
+preference data.
+
+00:47:46.150 --> 00:47:50.580
+I have a model generation
+A, model generation B. Human
+
+00:47:50.580 --> 00:47:52.120
+establishes the preference.
+
+00:47:52.120 --> 00:47:55.980
+And then what I do is I
+train a reward model that
+
+00:47:55.980 --> 00:48:00.740
+takes those two
+model generations
+
+00:48:00.740 --> 00:48:03.200
+and predicts which
+one the human prefers.
+
+00:48:03.200 --> 00:48:08.080
+So it's a very simple
+preference-wise reward model.
+
+00:48:08.080 --> 00:48:11.520
+Given A or B, I asked
+the model to predict.
+
+00:48:11.520 --> 00:48:14.040
+So this is basically just
+Chatbot Arena and MT-Bench,
+
+00:48:14.040 --> 00:48:16.280
+but you train a
+model on that data.
+
+00:48:16.280 --> 00:48:23.900
+So data collection to generate
+tuples of output 1, output 2.
+
+00:48:23.900 --> 00:48:26.060
+Which one was preferred
+between the two?
+
+00:48:26.060 --> 00:48:31.020
+Once you have that huge list
+of tuples of training records,
+
+00:48:31.020 --> 00:48:33.400
+then you can train a
+reward model on top of it.
+
+00:48:33.400 --> 00:48:35.520
+And the reward model
+simply just says,
+
+00:48:35.520 --> 00:48:38.900
+OK, I'm trained to
+mimic human preferences
+
+00:48:38.900 --> 00:48:41.140
+by being trained on this
+objective of given these two
+
+00:48:41.140 --> 00:48:41.640
+samples.
+
+00:48:41.640 --> 00:48:44.220
+I'm going to predict the one
+that the human likes more.
+
+00:48:44.220 --> 00:48:46.500
+Once you have that
+reward model, you
+
+00:48:46.500 --> 00:48:50.800
+can then apply it as
+what generates rewards
+
+00:48:50.800 --> 00:48:55.720
+for a language model, sorry.
+
+00:48:55.720 --> 00:48:58.360
+So to explain this
+more explicitly,
+
+00:48:58.360 --> 00:49:04.320
+now, we can incorporate
+tasks like summarization--
+
+00:49:04.320 --> 00:49:08.480
+I don't know-- joke
+understanding or these things
+
+00:49:08.480 --> 00:49:10.620
+that are a little
+bit more open ended,
+
+00:49:10.620 --> 00:49:13.500
+and we have the model
+generate the solution.
+
+00:49:13.500 --> 00:49:16.640
+And then instead of having to
+pay human annotators to rate
+
+00:49:16.640 --> 00:49:18.780
+these things and be part
+of the training loop,
+
+00:49:18.780 --> 00:49:21.340
+we remove the human completely
+from the training loop.
+
+00:49:21.340 --> 00:49:25.520
+And the reward model is what's
+giving back reward to this.
+
+00:49:25.520 --> 00:49:30.820
+So the model, given this, it
+generates multiple summaries,
+
+00:49:30.820 --> 00:49:33.723
+and then the reward model picks
+which summary is the best.
+
+00:49:33.723 --> 00:49:35.140
+And that's how we
+train the model.
+
+00:49:35.140 --> 00:49:36.020
+Does this make sense?
+
+00:49:36.020 --> 00:49:39.040
+Hopefully, I didn't lose
+people in the middle.
+
+00:49:39.040 --> 00:49:40.860
+We're not using unit tests.
+
+00:49:40.860 --> 00:49:44.800
+This is just to explain, yes, in
+theory, this reward model here,
+
+00:49:44.800 --> 00:49:46.610
+it totally could be a human.
+
+00:49:46.610 --> 00:49:50.090
+You could imagine training
+a model by having an army
+
+00:49:50.090 --> 00:49:54.830
+of 10,000 human annotators that
+are just sitting and ready,
+
+00:49:54.830 --> 00:49:58.170
+receiving model generations
+as they come in, rating them,
+
+00:49:58.170 --> 00:50:00.390
+and sending the reward back.
+
+00:50:00.390 --> 00:50:04.030
+Clearly, that doesn't work
+for a number of reasons,
+
+00:50:04.030 --> 00:50:07.490
+both in terms of cost, in
+terms of technical feasibility.
+
+00:50:07.490 --> 00:50:10.230
+So we're training a reward model
+as a stand-in for the human.
+
+00:50:10.230 --> 00:50:13.870
+So the point here is to show
+that beyond the benchmarking,
+
+00:50:13.870 --> 00:50:17.210
+which we've talked a lot,
+this is a way that preference
+
+00:50:17.210 --> 00:50:21.050
+data was operationalized
+in a way to train models,
+
+00:50:21.050 --> 00:50:25.850
+to mimic, and then follow
+human preferences more.
+
+00:50:25.850 --> 00:50:27.010
+Cool.
+
+00:50:27.010 --> 00:50:27.690
+All right.
+
+00:50:27.690 --> 00:50:32.030
+And then with this paper, they
+do an early prototype of this.
+
+00:50:32.030 --> 00:50:35.410
+And then they just show
+echoing the prior papers
+
+00:50:35.410 --> 00:50:38.810
+that we saw that, hey, this
+training paradigm works
+
+00:50:38.810 --> 00:50:39.970
+very well.
+
+00:50:39.970 --> 00:50:41.810
+In the prior papers,
+we were showing
+
+00:50:41.810 --> 00:50:46.860
+that we validated the
+metrics with respect--
+
+00:50:46.860 --> 00:50:49.420
+we validated the verification.
+
+00:50:49.420 --> 00:50:52.900
+Here, we're validating that
+this training paradigm that
+
+00:50:52.900 --> 00:50:57.080
+incorporates this verification
+at scale works very well.
+
+00:50:57.080 --> 00:51:00.900
+So TLDR-- I train a model
+on human preferences
+
+00:51:00.900 --> 00:51:04.620
+and use that to provide reward
+signal when I do post-training
+
+00:51:04.620 --> 00:51:06.260
+on a separate
+language model, and I
+
+00:51:06.260 --> 00:51:09.420
+show that the language model
+gets better at generating text
+
+00:51:09.420 --> 00:51:11.700
+that you and I really like.
+
+00:51:11.700 --> 00:51:12.800
+Cool.
+
+00:51:12.800 --> 00:51:13.700
+All right.
+
+00:51:13.700 --> 00:51:17.740
+And then you'll see a
+couple more follow-up papers
+
+00:51:17.740 --> 00:51:18.440
+that do this.
+
+00:51:18.440 --> 00:51:21.760
+So in the previous one, we took
+a look at just summarization.
+
+00:51:21.760 --> 00:51:29.260
+InstructGPT is a very, very sort
+of a milestone, a big paper,
+
+00:51:29.260 --> 00:51:31.420
+where they did this,
+but they, of course,
+
+00:51:31.420 --> 00:51:33.740
+applied a bunch of
+other tasks to this.
+
+00:51:33.740 --> 00:51:36.540
+So again, another repetition
+of the paradigm of you
+
+00:51:36.540 --> 00:51:39.220
+make it work for one
+NLP task, and then you
+
+00:51:39.220 --> 00:51:43.280
+can apply the same procedure
+to a whole suite of things.
+
+00:51:43.280 --> 00:51:46.820
+So before it was summarization
+on the right, as you can see.
+
+00:51:46.820 --> 00:51:50.160
+We can throw a lot of different
+open-ended text generation
+
+00:51:50.160 --> 00:51:52.900
+problems, and it will work.
+
+00:51:52.900 --> 00:51:53.400
+Cool.
+
+00:51:53.400 --> 00:51:55.940
+And then that's where
+you get the RLHF stuff.
+
+00:51:55.940 --> 00:52:00.720
+So it's funny in that these
+two are two separate diagrams
+
+00:52:00.720 --> 00:52:01.900
+from these two papers.
+
+00:52:01.900 --> 00:52:04.080
+But it really is--
+
+00:52:04.080 --> 00:52:06.440
+spiritually, it's
+communicating the same stuff
+
+00:52:06.440 --> 00:52:09.200
+at the end of the day,
+collect annotations.
+
+00:52:09.200 --> 00:52:13.060
+I think the main thing
+that's interesting here is,
+
+00:52:13.060 --> 00:52:17.180
+as we talked about before,
+with LLM-as-a-judge,
+
+00:52:17.180 --> 00:52:20.340
+you can instantiate the grading
+in a lot of different ways.
+
+00:52:20.340 --> 00:52:21.740
+Is it a rubric?
+
+00:52:21.740 --> 00:52:22.540
+Is it preference?
+
+00:52:22.540 --> 00:52:24.040
+Is it yada, yada, yada?
+
+00:52:24.040 --> 00:52:26.040
+Depending on the
+task, you can collect
+
+00:52:26.040 --> 00:52:28.840
+a lot of different
+of human preferences
+
+00:52:28.840 --> 00:52:31.160
+with respect to text generation.
+
+00:52:31.160 --> 00:52:35.440
+And then you just update the way
+you train the reward model to be
+
+00:52:35.440 --> 00:52:38.040
+more accommodating of all
+of those different kinds
+
+00:52:38.040 --> 00:52:40.890
+of formulations of that data.
+
+00:52:40.890 --> 00:52:42.390
+So that's all that's
+happening here.
+
+00:52:42.390 --> 00:52:45.510
+It's pretty much the exact
+same recipe as before, though.
+
+00:52:45.510 --> 00:52:48.810
+And then, again,
+they show improvement
+
+00:52:48.810 --> 00:52:49.990
+on open-ended things.
+
+00:52:49.990 --> 00:52:51.190
+So cool.
+
+00:52:51.190 --> 00:52:53.710
+And I'll speed up a little bit.
+
+00:52:53.710 --> 00:52:54.550
+I'm a little behind.
+
+00:52:54.550 --> 00:52:56.470
+So Chatbot Arena.
+
+00:52:56.470 --> 00:52:58.970
+I think we can probably just
+go through this really quickly,
+
+00:52:58.970 --> 00:53:01.410
+because this might be the
+second or third time that we've
+
+00:53:01.410 --> 00:53:02.050
+seen this.
+
+00:53:02.050 --> 00:53:05.810
+And so similar to before, I
+think the main contribution
+
+00:53:05.810 --> 00:53:08.510
+of this paper, if you
+read deeply into this,
+
+00:53:08.510 --> 00:53:13.790
+is to explore different kinds
+of LLM-as-a-judge variations.
+
+00:53:13.790 --> 00:53:18.050
+So they make, what we talked
+about earlier, explicit pairwise
+
+00:53:18.050 --> 00:53:20.530
+voting, single-answer grading.
+
+00:53:20.530 --> 00:53:23.740
+And if you give the reference
+to a language model,
+
+00:53:23.740 --> 00:53:24.990
+does it grade it a bit better?
+
+00:53:24.990 --> 00:53:30.970
+They create a lot of examples of
+what these different setups look
+
+00:53:30.970 --> 00:53:31.810
+like.
+
+00:53:31.810 --> 00:53:35.010
+I think the main contribution
+behind Chatbot Arena
+
+00:53:35.010 --> 00:53:39.170
+is that they do a lot of
+confidence bounds with respect
+
+00:53:39.170 --> 00:53:43.900
+to the reliability of
+the language model.
+
+00:53:43.900 --> 00:53:47.660
+How well it represents actual
+human judgment and then
+
+00:53:47.660 --> 00:53:49.200
+its reliability.
+
+00:53:49.200 --> 00:53:52.620
+So if you want to
+investigate that paper more,
+
+00:53:52.620 --> 00:53:54.700
+that has plenty
+of math there that
+
+00:53:54.700 --> 00:53:59.180
+demonstrates how to show
+that language models as judge
+
+00:53:59.180 --> 00:54:00.260
+works very well.
+
+00:54:00.260 --> 00:54:03.760
+So the one thing that's
+worth pointing out here,
+
+00:54:03.760 --> 00:54:06.620
+that we'll then dive
+into a later slide,
+
+00:54:06.620 --> 00:54:10.160
+is that they show
+there are biases.
+
+00:54:10.160 --> 00:54:12.660
+So one of the simple
+things that showed up
+
+00:54:12.660 --> 00:54:16.860
+is you have two answers based
+on whether it's answer A
+
+00:54:16.860 --> 00:54:23.620
+or answer B. The A or B itself
+leads to inconsistencies
+
+00:54:23.620 --> 00:54:24.480
+in the judgment.
+
+00:54:24.480 --> 00:54:28.060
+So position bias of different
+language model judges
+
+00:54:28.060 --> 00:54:29.700
+that they've applied.
+
+00:54:29.700 --> 00:54:31.580
+Consistency is the
+percentage of cases
+
+00:54:31.580 --> 00:54:34.300
+where when you
+swap the results, A
+
+00:54:34.300 --> 00:54:38.840
+becomes B. B becomes A. The
+model still answers with-- it's
+
+00:54:38.840 --> 00:54:40.380
+consistent in its preference.
+
+00:54:40.380 --> 00:54:44.720
+And as you can see, it's
+biased towards the first one
+
+00:54:44.720 --> 00:54:47.080
+a huge percentage of the time.
+
+00:54:47.080 --> 00:54:53.580
+So these biases, you then see a
+lineage of papers that emerge.
+
+00:54:53.580 --> 00:54:55.400
+And they identify
+different biases
+
+00:54:55.400 --> 00:55:00.120
+such as biases towards the
+ordering of the answers
+
+00:55:00.120 --> 00:55:03.120
+or biases towards the
+length of the answers
+
+00:55:03.120 --> 00:55:05.720
+or these different
+spurious signals
+
+00:55:05.720 --> 00:55:07.220
+that you don't
+actually care about.
+
+00:55:07.220 --> 00:55:09.960
+And so this is kind of like--
+
+00:55:09.960 --> 00:55:12.760
+it's not really unnatural
+text, but this is just
+
+00:55:12.760 --> 00:55:17.300
+unnatural or unwarranted
+biases popping up at scale.
+
+00:55:17.300 --> 00:55:20.640
+And so that's something
+that they identify.
+
+00:55:20.640 --> 00:55:22.280
+I think with a lot
+of these things,
+
+00:55:22.280 --> 00:55:26.960
+the intervention to suppress
+these bad preferences
+
+00:55:26.960 --> 00:55:29.040
+is actually quite simple.
+
+00:55:29.040 --> 00:55:36.080
+You can then create a whole data
+set of Q&amp;A questions like this
+
+00:55:36.080 --> 00:55:38.210
+and take the same
+question and mix up
+
+00:55:38.210 --> 00:55:41.170
+the order of what you're
+supposed to prefer,
+
+00:55:41.170 --> 00:55:47.090
+and you just use data to
+whack-a-mole this behavior out.
+
+00:55:47.090 --> 00:55:48.090
+Makes sense?
+
+00:55:48.090 --> 00:55:48.730
+Cool.
+
+00:55:48.730 --> 00:55:52.170
+And then, again, I
+think the fun thing here
+
+00:55:52.170 --> 00:55:56.050
+is that because they
+created a whole platform
+
+00:55:56.050 --> 00:56:00.030
+to collect human questions.
+
+00:56:00.030 --> 00:56:03.250
+And it's not constrained to
+the traditional NLP tasks
+
+00:56:03.250 --> 00:56:05.570
+that we've seen before,
+is that they show,
+
+00:56:05.570 --> 00:56:08.650
+oh, well, with Chatbot Arena,
+if you create a good platform
+
+00:56:08.650 --> 00:56:10.490
+and you gamify it a
+little bit and you
+
+00:56:10.490 --> 00:56:13.330
+make it presentable
+to the world,
+
+00:56:13.330 --> 00:56:16.330
+people will ask all sorts
+of different questions.
+
+00:56:16.330 --> 00:56:21.050
+And so for all sorts of
+different questions across very
+
+00:56:21.050 --> 00:56:24.530
+broad sweeping
+categories, we can just
+
+00:56:24.530 --> 00:56:29.490
+show that, oh, the judge
+agrees with the human a lot.
+
+00:56:29.490 --> 00:56:32.830
+This table is answering
+the question of, OK,
+
+00:56:32.830 --> 00:56:36.510
+how much does LLM-as-a-judge
+vary with respect to alignment
+
+00:56:36.510 --> 00:56:40.790
+with humans and consistency
+when it's judging coding-related
+
+00:56:40.790 --> 00:56:43.790
+questions or math-related
+questions or extraction-related
+
+00:56:43.790 --> 00:56:44.710
+questions?
+
+00:56:44.710 --> 00:56:46.710
+Today, it probably
+seems quite obvious
+
+00:56:46.710 --> 00:56:48.810
+that it would generalize well.
+
+00:56:48.810 --> 00:56:53.110
+But people weren't as bought
+into the idea of transfer
+
+00:56:53.110 --> 00:56:54.790
+back then.
+
+00:56:54.790 --> 00:56:55.807
+Cool.
+
+00:56:55.807 --> 00:56:57.390
+And then last but
+not least, before we
+
+00:56:57.390 --> 00:57:03.110
+move on to the language model
+as agent section, the question
+
+00:57:03.110 --> 00:57:05.190
+here, which we've
+already seen, is, can you
+
+00:57:05.190 --> 00:57:09.530
+train an open-source model
+to judge with rubrics?
+
+00:57:09.530 --> 00:57:16.350
+So this is from a
+group at CMU or a PhD
+
+00:57:16.350 --> 00:57:18.470
+student who's now at CMU.
+
+00:57:18.470 --> 00:57:21.910
+And what they did was with
+a lot of these prior works
+
+00:57:21.910 --> 00:57:24.750
+that OpenAI had done, this
+was for their GPT-3 models
+
+00:57:24.750 --> 00:57:27.430
+and what wasn't
+quite open source.
+
+00:57:27.430 --> 00:57:33.950
+This paper put out a nice recipe
+that just makes very explicit
+
+00:57:33.950 --> 00:57:39.040
+and provides concrete assets for
+that reward model training loop
+
+00:57:39.040 --> 00:57:40.300
+that we saw from before.
+
+00:57:40.300 --> 00:57:45.560
+So as you can see here, we
+have fine-grained evaluation
+
+00:57:45.560 --> 00:57:47.300
+with user-defined score rubrics.
+
+00:57:47.300 --> 00:57:48.800
+So they just take
+this stuff that
+
+00:57:48.800 --> 00:57:52.160
+was already in the
+literature of RLHF,
+
+00:57:52.160 --> 00:57:54.200
+and they operationalize it.
+
+00:57:54.200 --> 00:57:57.100
+And so they take a bunch
+of open-source models,
+
+00:57:57.100 --> 00:57:59.680
+a lot of different rubrics, a
+lot of different instructions.
+
+00:57:59.680 --> 00:58:05.080
+This recipe just imbues
+a model with behaviors
+
+00:58:05.080 --> 00:58:07.160
+that we've been talking
+about this whole time.
+
+00:58:07.160 --> 00:58:08.460
+So cool.
+
+00:58:08.460 --> 00:58:12.180
+And then the main
+reporting that's-- yeah.
+
+00:58:12.180 --> 00:58:14.520
+You'll see this heat
+map in other papers
+
+00:58:14.520 --> 00:58:19.460
+as well, which is just to show
+that, OK, each Punnet-- sorry,
+
+00:58:19.460 --> 00:58:22.280
+each square represents
+how correlated
+
+00:58:22.280 --> 00:58:26.120
+this judge is with
+humans and the rubrics
+
+00:58:26.120 --> 00:58:29.460
+on some particular dataset here.
+
+00:58:29.460 --> 00:58:32.480
+So usually, when you
+want to show that--
+
+00:58:32.480 --> 00:58:34.870
+with this paper, it's
+less a benchmark paper,
+
+00:58:34.870 --> 00:58:36.390
+more like a modeling paper.
+
+00:58:36.390 --> 00:58:38.330
+With a modeling
+paper, you typically
+
+00:58:38.330 --> 00:58:41.370
+want to show that,
+hey, my model is
+
+00:58:41.370 --> 00:58:43.610
+comparable to the state of art.
+
+00:58:43.610 --> 00:58:47.630
+And the training paradigm that
+I've put forth is generalizable,
+
+00:58:47.630 --> 00:58:51.530
+and it works well for all
+different instruction-following
+
+00:58:51.530 --> 00:58:55.650
+benchmarks, and it's not
+overfit to one particular thing.
+
+00:58:55.650 --> 00:58:56.410
+Cool.
+
+00:59:00.410 --> 00:59:02.970
+I guess a brief
+excerpt before we
+
+00:59:02.970 --> 00:59:05.990
+end this section is what
+the rubrics look like.
+
+00:59:05.990 --> 00:59:09.690
+We've talked about this, hinted
+at this a little earlier,
+
+00:59:09.690 --> 00:59:12.990
+but with Prometheus and RLHF.
+
+00:59:12.990 --> 00:59:15.870
+There's different ways
+that you can do grading.
+
+00:59:15.870 --> 00:59:18.370
+So on the right,
+the pairwise stuff
+
+00:59:18.370 --> 00:59:20.010
+that we're super familiar with.
+
+00:59:20.010 --> 00:59:21.490
+On the left, you
+can make the model
+
+00:59:21.490 --> 00:59:23.850
+generate separate
+scores for each of them
+
+00:59:23.850 --> 00:59:26.010
+and then compare those scores.
+
+00:59:26.010 --> 00:59:30.850
+I think at least I haven't
+seen any paper that
+
+00:59:30.850 --> 00:59:34.150
+clearly shows that one
+is better than the other.
+
+00:59:34.150 --> 00:59:35.750
+I think people
+come up with a lot
+
+00:59:35.750 --> 00:59:38.270
+of these different
+grading paradigms
+
+00:59:38.270 --> 00:59:42.830
+simply to demonstrate that, hey,
+for different types of rubrics
+
+00:59:42.830 --> 00:59:44.510
+where you want the
+model to generate
+
+00:59:44.510 --> 00:59:47.390
+a score versus a
+preference or whatever.
+
+00:59:47.390 --> 00:59:50.990
+The downstream
+training objective
+
+00:59:50.990 --> 00:59:54.430
+is amenable to ingesting
+preferences presented
+
+00:59:54.430 --> 00:59:56.870
+in a variety of ways.
+
+00:59:56.870 --> 00:59:58.650
+Cool.
+
+00:59:58.650 --> 00:59:59.630
+All right.
+
+00:59:59.630 --> 01:00:03.850
+So for the original
+questions that we posed,
+
+01:00:03.850 --> 01:00:07.790
+each of these papers
+goes about answering it.
+
+01:00:07.790 --> 01:00:11.190
+I have 20 minutes left, so I'm
+going to be a little quicker
+
+01:00:11.190 --> 01:00:12.650
+with the last couple sections.
+
+01:00:12.650 --> 01:00:17.110
+But are there any questions
+before I move forward?
+
+01:00:17.110 --> 01:00:17.990
+Cool.
+
+01:00:17.990 --> 01:00:18.490
+All right.
+
+01:00:18.490 --> 01:00:19.990
+So last but not
+least, I think this
+
+01:00:19.990 --> 01:00:25.310
+is the most-- out of the
+three, the most evolving,
+
+01:00:25.310 --> 01:00:28.290
+cutting-edge what people
+are investigating today.
+
+01:00:28.290 --> 01:00:31.900
+So it's just that,
+hey, from before,
+
+01:00:31.900 --> 01:00:33.320
+what we had is
+the language model
+
+01:00:33.320 --> 01:00:35.600
+produces some artifact,
+typically, just
+
+01:00:35.600 --> 01:00:37.360
+some text output.
+
+01:00:37.360 --> 01:00:39.320
+Can the model
+choose between them
+
+01:00:39.320 --> 01:00:42.320
+or apply the right
+scoring to them correctly?
+
+01:00:42.320 --> 01:00:44.760
+This makes an observation
+that, OK, language models
+
+01:00:44.760 --> 01:00:46.520
+are becoming very capable.
+
+01:00:46.520 --> 01:00:52.080
+They can do much cooler
+things beyond generating
+
+01:00:52.080 --> 01:00:52.940
+a piece of text.
+
+01:00:52.940 --> 01:00:56.480
+And so a nice motivation
+you can imagine here
+
+01:00:56.480 --> 01:01:00.040
+is you have language
+model generate
+
+01:01:00.040 --> 01:01:02.940
+a Minecraft reproduction
+or something like that,
+
+01:01:02.940 --> 01:01:06.580
+and you want to grade how well
+it's reproduced Minecraft.
+
+01:01:06.580 --> 01:01:10.780
+Well, if you want to take
+Minecraft as its code form,
+
+01:01:10.780 --> 01:01:13.980
+as something that's runnable
+in the browser or whatever,
+
+01:01:13.980 --> 01:01:17.520
+it's very difficult to
+just dump the whole thing
+
+01:01:17.520 --> 01:01:19.720
+into the language
+models context window
+
+01:01:19.720 --> 01:01:21.180
+and just ask for an answer.
+
+01:01:21.180 --> 01:01:24.280
+And so in the same way
+that language models
+
+01:01:24.280 --> 01:01:27.060
+are agents when they come
+to solving the problem,
+
+01:01:27.060 --> 01:01:29.090
+why not make language
+models agents
+
+01:01:29.090 --> 01:01:30.910
+when they go about
+grading the problem?
+
+01:01:30.910 --> 01:01:33.550
+And so for something
+like game development,
+
+01:01:33.550 --> 01:01:35.830
+you can imagine that's
+super well motivated.
+
+01:01:35.830 --> 01:01:39.090
+The language model is actually
+able to click different buttons
+
+01:01:39.090 --> 01:01:40.750
+and go to different screens.
+
+01:01:40.750 --> 01:01:42.390
+Make sure that the button works.
+
+01:01:42.390 --> 01:01:45.650
+Make sure that the screen and
+the aesthetics of it look good.
+
+01:01:45.650 --> 01:01:48.450
+And that if you do different
+button combinations
+
+01:01:48.450 --> 01:01:50.110
+or something, that
+things are working.
+
+01:01:50.110 --> 01:01:51.193
+And that's just for games.
+
+01:01:51.193 --> 01:01:54.210
+You can imagine a lot
+of digital artifacts
+
+01:01:54.210 --> 01:01:58.570
+where language model as
+an agent is a very, very
+
+01:01:58.570 --> 01:02:00.070
+effective grading paradigm.
+
+01:02:00.070 --> 01:02:04.390
+So a couple of things
+that we'll look at,
+
+01:02:04.390 --> 01:02:09.090
+which are a little bit different
+from the prior questions that
+
+01:02:09.090 --> 01:02:11.690
+were addressed, is, A,
+so can a language model
+
+01:02:11.690 --> 01:02:14.590
+tell whether an agent's
+trajectory succeeded?
+
+01:02:14.590 --> 01:02:19.930
+So the first thing is,
+OK, switch out a summary
+
+01:02:19.930 --> 01:02:21.270
+or something like that.
+
+01:02:21.270 --> 01:02:25.450
+Give the model the
+trajectory that it performed
+
+01:02:25.450 --> 01:02:29.230
+when it tried to do a SWE-bench
+task or a Terminal-Bench task
+
+01:02:29.230 --> 01:02:30.530
+or something like that.
+
+01:02:30.530 --> 01:02:32.690
+Without showing the
+model the unit test,
+
+01:02:32.690 --> 01:02:35.570
+can the model simply look at the
+problem, look at the trajectory,
+
+01:02:35.570 --> 01:02:40.830
+and tell you whether the
+trajectory succeeded at the task
+
+01:02:40.830 --> 01:02:41.730
+or not?
+
+01:02:41.730 --> 01:02:45.010
+And so that is a good
+preface for, OK, well,
+
+01:02:45.010 --> 01:02:48.370
+if a model is able to understand
+an agent trajectory pretty well,
+
+01:02:48.370 --> 01:02:51.970
+can it then just carry out
+grading as an agent itself?
+
+01:02:51.970 --> 01:02:55.390
+And again, the
+reliability question.
+
+01:02:55.390 --> 01:02:59.630
+So another small difference
+here that's worth noting
+
+01:02:59.630 --> 01:03:02.830
+is that beyond the
+grading of the end
+
+01:03:02.830 --> 01:03:05.710
+state of the
+environment, we're now
+
+01:03:05.710 --> 01:03:08.370
+thinking about grading against
+the trajectory as well,
+
+01:03:08.370 --> 01:03:11.430
+or the problem-solving sequence.
+
+01:03:11.430 --> 01:03:12.030
+Cool.
+
+01:03:12.030 --> 01:03:16.550
+So WebVoyager is one of
+the first papers that
+
+01:03:16.550 --> 01:03:19.590
+takes a look at this
+for web benchmarks
+
+01:03:19.590 --> 01:03:22.910
+and for these web-style
+tasks that we've talked
+
+01:03:22.910 --> 01:03:24.650
+a lot about at this point.
+
+01:03:24.650 --> 01:03:28.720
+And so what you can imagine
+is that, if you-- let's
+
+01:03:28.720 --> 01:03:32.800
+say that you wanted to
+grade a model on its ability
+
+01:03:32.800 --> 01:03:36.960
+to recreate airbnb.com
+or something like that.
+
+01:03:36.960 --> 01:03:39.540
+So one way you could go
+about it would be like,
+
+01:03:39.540 --> 01:03:42.960
+OK, well, I have the
+Airbnb source code.
+
+01:03:42.960 --> 01:03:44.780
+The model generates
+the source code.
+
+01:03:44.780 --> 01:03:47.520
+I can write a bunch of
+unit tests generated
+
+01:03:47.520 --> 01:03:50.380
+against the reference
+Airbnb source code,
+
+01:03:50.380 --> 01:03:52.440
+and then I can run
+the model solution
+
+01:03:52.440 --> 01:03:57.060
+against that set of tests
+created based on the reference.
+
+01:03:57.060 --> 01:03:58.760
+And that would work.
+
+01:03:58.760 --> 01:04:02.160
+The problem is that we don't
+have Airbnb source code.
+
+01:04:02.160 --> 01:04:09.100
+We can just see only the website
+and the public-facing artifact.
+
+01:04:09.100 --> 01:04:11.740
+And so with WebVoyager,
+what they say is,
+
+01:04:11.740 --> 01:04:15.380
+all right, maybe instead of
+requiring the source code,
+
+01:04:15.380 --> 01:04:19.140
+the way to overcome this is
+you have a language model,
+
+01:04:19.140 --> 01:04:21.940
+or in this case, you
+have a user send query,
+
+01:04:21.940 --> 01:04:23.720
+return query,
+whatever the case may
+
+01:04:23.720 --> 01:04:28.110
+be, the model can do a
+random walk on the website,
+
+01:04:28.110 --> 01:04:31.970
+and that random walk
+effectively just becomes
+
+01:04:31.970 --> 01:04:34.230
+a grading trajectory,
+if that makes sense.
+
+01:04:34.230 --> 01:04:36.550
+So you have a language model go.
+
+01:04:36.550 --> 01:04:38.510
+It goes to airbnb.com.
+
+01:04:38.510 --> 01:04:43.170
+It clicks on login and then
+booking and then toggling
+
+01:04:43.170 --> 01:04:44.490
+the price and everything.
+
+01:04:44.490 --> 01:04:46.610
+That trajectory in
+and of itself should
+
+01:04:46.610 --> 01:04:50.450
+be replayable on a model
+solution that attempts
+
+01:04:50.450 --> 01:04:52.190
+to recreate airbnb.com.
+
+01:04:52.190 --> 01:04:57.290
+And so you are using
+language models as agents
+
+01:04:57.290 --> 01:05:01.570
+to generate a trajectory
+that serves as verification
+
+01:05:01.570 --> 01:05:04.548
+and that replaces the
+need to actually have
+
+01:05:04.548 --> 01:05:05.590
+the original source code.
+
+01:05:05.590 --> 01:05:08.490
+So methodologically,
+what they do
+
+01:05:08.490 --> 01:05:11.050
+is similar to the
+WebArena papers
+
+01:05:11.050 --> 01:05:13.770
+before where we
+talked about how you
+
+01:05:13.770 --> 01:05:16.970
+take these different surfaces
+that are not necessarily
+
+01:05:16.970 --> 01:05:19.170
+super amenable to
+what a language
+
+01:05:19.170 --> 01:05:20.790
+model is able to do natively.
+
+01:05:20.790 --> 01:05:24.150
+And you take the surface,
+create bounding boxes
+
+01:05:24.150 --> 01:05:25.110
+and clickable things.
+
+01:05:25.110 --> 01:05:27.310
+If people have played
+with Selenium or web
+
+01:05:27.310 --> 01:05:30.870
+scraping stuff like this,
+Beautiful Soup, or whatever,
+
+01:05:30.870 --> 01:05:32.490
+you take the website.
+
+01:05:32.490 --> 01:05:36.750
+You ingest it, expose the
+things that are clickable,
+
+01:05:36.750 --> 01:05:38.890
+along with the
+screenshot itself,
+
+01:05:38.890 --> 01:05:42.410
+and you make it possible for
+the agent to navigate around.
+
+01:05:42.410 --> 01:05:44.892
+So save screenshots of
+the agent's navigation
+
+01:05:44.892 --> 01:05:47.350
+where it clicked, and it went
+from this website to this one
+
+01:05:47.350 --> 01:05:49.910
+to this one, and then
+have a judge model
+
+01:05:49.910 --> 01:05:53.070
+take a look at the trajectory
+and the final answer.
+
+01:05:53.070 --> 01:05:56.630
+And so this is basically trying
+to create a language model
+
+01:05:56.630 --> 01:06:00.330
+judge for web-based tasks.
+
+01:06:00.330 --> 01:06:04.630
+And then they, of course,
+show that it works quite well.
+
+01:06:04.630 --> 01:06:09.930
+So I think something that's
+worth poking into this paper,
+
+01:06:09.930 --> 01:06:12.630
+if this stuff interests
+you, is that they
+
+01:06:12.630 --> 01:06:15.910
+do some ablations
+of, OK, when we only
+
+01:06:15.910 --> 01:06:19.690
+give the text to the
+model, or in this case,
+
+01:06:19.690 --> 01:06:20.850
+they give all the tools.
+
+01:06:20.850 --> 01:06:22.100
+They give all the screenshots.
+
+01:06:22.100 --> 01:06:24.960
+They give the whole trajectory,
+everything it needs for grading.
+
+01:06:24.960 --> 01:06:28.840
+And then for a lot of these
+things, they swap out the model,
+
+01:06:28.840 --> 01:06:32.280
+or they only present a subset
+of this information that doesn't
+
+01:06:32.280 --> 01:06:34.220
+include any visual components.
+
+01:06:34.220 --> 01:06:36.220
+How does that
+affect the grading?
+
+01:06:36.220 --> 01:06:39.040
+And so generally,
+I think what this
+
+01:06:39.040 --> 01:06:42.880
+speaks to is that when
+you apply language
+
+01:06:42.880 --> 01:06:44.800
+model as an agent
+for grading, it
+
+01:06:44.800 --> 01:06:48.720
+could be-- it's worth thinking
+about from the rollout
+
+01:06:48.720 --> 01:06:51.120
+of this task, which
+artifacts do you actually
+
+01:06:51.120 --> 01:06:55.000
+want to give the model to ask
+it to come up with a score for?
+
+01:06:55.000 --> 01:06:56.880
+Cool.
+
+01:06:56.880 --> 01:06:58.880
+And then there's
+high agreement there.
+
+01:06:58.880 --> 01:07:04.080
+And then, so similar to how
+web and GUI have interacted
+
+01:07:04.080 --> 01:07:06.560
+in the benchmarking
+regime, you then
+
+01:07:06.560 --> 01:07:08.580
+have this expansion
+of, all right,
+
+01:07:08.580 --> 01:07:11.280
+let's step back from web
+stuff, and let's take
+
+01:07:11.280 --> 01:07:12.660
+a look at computer use.
+
+01:07:12.660 --> 01:07:17.720
+So the motivation here is
+for things like OSWorld,
+
+01:07:17.720 --> 01:07:20.850
+these web and device
+agents only get
+
+01:07:20.850 --> 01:07:23.570
+graded by handwritten
+benchmark checks.
+
+01:07:23.570 --> 01:07:26.610
+If you look at OSWorld,
+all of that verification
+
+01:07:26.610 --> 01:07:28.570
+was human generated.
+
+01:07:28.570 --> 01:07:32.290
+In this case, this is
+more inspecting or more
+
+01:07:32.290 --> 01:07:35.930
+asking the question, can a
+model judge a trajectory and use
+
+01:07:35.930 --> 01:07:37.390
+that to improve the agent?
+
+01:07:37.390 --> 01:07:39.650
+So it's kind of like,
+OK, assume the setting
+
+01:07:39.650 --> 01:07:42.850
+where you don't have
+human-written verification
+
+01:07:42.850 --> 01:07:43.630
+anymore.
+
+01:07:43.630 --> 01:07:46.250
+Can we just look at
+the trajectory itself
+
+01:07:46.250 --> 01:07:48.730
+directly and skip
+all of the need
+
+01:07:48.730 --> 01:07:52.730
+to have human annotators
+create unit tests
+
+01:07:52.730 --> 01:07:54.330
+and stuff for the
+trajectory and just
+
+01:07:54.330 --> 01:07:55.770
+have the model come up with--
+
+01:07:55.770 --> 01:07:58.690
+OK, it looks like the
+trajectory failed here.
+
+01:07:58.690 --> 01:08:02.250
+We can immediately propagate
+this as a reward signal
+
+01:08:02.250 --> 01:08:06.790
+to make the upstream
+model perform better.
+
+01:08:06.790 --> 01:08:09.090
+So we propose to
+automatically evaluate
+
+01:08:09.090 --> 01:08:14.570
+user instructions and arbitrary
+agent trajectories with, again,
+
+01:08:14.570 --> 01:08:17.490
+domain general neural
+models as revisiting
+
+01:08:17.490 --> 01:08:20.830
+that reward model paradigm
+that we saw from before.
+
+01:08:20.830 --> 01:08:23.990
+And so the rest of it
+just talks about there's
+
+01:08:23.990 --> 01:08:27.890
+two ways they
+surface the reward.
+
+01:08:27.890 --> 01:08:30.830
+So caption-then-reason
+approach where
+
+01:08:30.830 --> 01:08:32.790
+the VLM takes a
+look at screenshots
+
+01:08:32.790 --> 01:08:34.689
+and then the language model.
+
+01:08:34.689 --> 01:08:38.109
+So because the
+language model doesn't
+
+01:08:38.109 --> 01:08:41.850
+have visual understanding
+capabilities,
+
+01:08:41.850 --> 01:08:45.990
+you take a weaker VLM that
+is capable of, just given
+
+01:08:45.990 --> 01:08:49.430
+the screenshot, annotate,
+describe what's happening,
+
+01:08:49.430 --> 01:08:51.069
+and then the language
+model reasons
+
+01:08:51.069 --> 01:08:54.729
+across those text annotations,
+whether the agent succeeded.
+
+01:08:54.729 --> 01:08:57.290
+The second approach
+is, all right,
+
+01:08:57.290 --> 01:09:01.510
+there's no need to do this OCR
+and then reason across the OCR.
+
+01:09:01.510 --> 01:09:04.109
+Can we just take a very
+strong vision model
+
+01:09:04.109 --> 01:09:06.729
+and have it evaluate
+the trajectory directly?
+
+01:09:06.729 --> 01:09:10.609
+And so there's
+some examples here.
+
+01:09:10.609 --> 01:09:12.970
+Here's the original
+problem statement.
+
+01:09:12.970 --> 01:09:15.790
+The model does click and
+scroll in this web trajectory
+
+01:09:15.790 --> 01:09:17.140
+that we've seen before.
+
+01:09:17.140 --> 01:09:19.420
+And then you have a
+model reason over,
+
+01:09:19.420 --> 01:09:24.520
+OK, well, it looks like the
+user's intent was to post LGTM,
+
+01:09:24.520 --> 01:09:27.460
+and the task is successful
+despite the early stop.
+
+01:09:27.460 --> 01:09:29.479
+This is the verdict.
+
+01:09:29.479 --> 01:09:32.640
+And then the evaluator correctly
+judges the task execution
+
+01:09:32.640 --> 01:09:36.300
+as successful, despite the
+task ending with an exception.
+
+01:09:36.300 --> 01:09:40.319
+So what this paper
+showed, and this is also
+
+01:09:40.319 --> 01:09:42.840
+revealed in some of the
+coding agent trajectories
+
+01:09:42.840 --> 01:09:46.640
+as well, is that models are
+actually not particularly
+
+01:09:46.640 --> 01:09:50.779
+good out of the box at
+determining, given a trajectory,
+
+01:09:50.779 --> 01:09:52.899
+did the model
+succeed at the task?
+
+01:09:52.899 --> 01:09:55.440
+So this judgment
+against trajectory stuff
+
+01:09:55.440 --> 01:09:59.300
+did not work as well as
+we thought immediately.
+
+01:09:59.300 --> 01:10:02.420
+So we're running a
+little low on time.
+
+01:10:02.420 --> 01:10:04.680
+So I'll skip over
+the graphics a bit.
+
+01:10:04.680 --> 01:10:09.680
+Agent-as-a-judge explores this
+for all sorts of different
+
+01:10:09.680 --> 01:10:10.320
+domains.
+
+01:10:10.320 --> 01:10:13.530
+So again, like before, not
+just web, not just GUI.
+
+01:10:13.530 --> 01:10:14.780
+We're taking a look at coding.
+
+01:10:14.780 --> 01:10:18.050
+We're taking a look at
+anything that might be worth
+
+01:10:18.050 --> 01:10:19.730
+throwing an agent at.
+
+01:10:19.730 --> 01:10:23.090
+And so they come up with
+a separate benchmark
+
+01:10:23.090 --> 01:10:25.143
+to demonstrate this use case.
+
+01:10:25.143 --> 01:10:26.810
+And as you can see,
+there's a whole list
+
+01:10:26.810 --> 01:10:29.490
+of rubrics that come
+with every query.
+
+01:10:29.490 --> 01:10:31.010
+And so they show here.
+
+01:10:31.010 --> 01:10:32.570
+Again, with all of
+these papers, they
+
+01:10:32.570 --> 01:10:36.810
+always show the language
+model as a judge,
+
+01:10:36.810 --> 01:10:38.530
+or in this case, the
+agent as a judge,
+
+01:10:38.530 --> 01:10:40.870
+is better than whatever
+the prior method is.
+
+01:10:40.870 --> 01:10:43.170
+It's aligned with
+human preference,
+
+01:10:43.170 --> 01:10:46.890
+but that there's some issues and
+consistency and stuff like that.
+
+01:10:46.890 --> 01:10:48.070
+So cool.
+
+01:10:48.070 --> 01:10:50.490
+Anyway, I zoomed through
+this section a little bit,
+
+01:10:50.490 --> 01:10:53.550
+because we're not going to make
+it all the way through today.
+
+01:10:53.550 --> 01:10:55.350
+But hopefully, that made sense.
+
+01:10:55.350 --> 01:10:57.950
+Are there any quick
+questions about this section?
+
+01:10:57.950 --> 01:10:59.290
+No?
+
+01:10:59.290 --> 01:11:00.810
+All right.
+
+01:11:00.810 --> 01:11:02.750
+So biases and
+validating judgment.
+
+01:11:02.750 --> 01:11:04.250
+We've hinted at this before.
+
+01:11:04.250 --> 01:11:07.490
+This is just
+pointing at this idea
+
+01:11:07.490 --> 01:11:12.430
+that with your language models,
+when you create a reward model,
+
+01:11:12.430 --> 01:11:15.710
+you need to properly make
+sure that they're giving
+
+01:11:15.710 --> 01:11:17.250
+rewards for the right reason.
+
+01:11:17.250 --> 01:11:20.470
+And so the two case studies
+we'll look at is-- from before,
+
+01:11:20.470 --> 01:11:22.510
+we already saw a
+reward model might
+
+01:11:22.510 --> 01:11:24.522
+be biased by the
+order of your answers,
+
+01:11:24.522 --> 01:11:26.730
+and you don't want that,
+and then also by the length.
+
+01:11:26.730 --> 01:11:28.770
+So the order I'll go
+through very, very quickly.
+
+01:11:28.770 --> 01:11:32.110
+So this is a paper that
+examines this very directly,
+
+01:11:32.110 --> 01:11:33.770
+which we saw in
+the previous paper.
+
+01:11:33.770 --> 01:11:38.710
+And so, oops, that's repeating
+the text from before.
+
+01:11:38.710 --> 01:11:40.470
+But it's a very
+simple thing where
+
+01:11:40.470 --> 01:11:42.670
+it's like, yeah, we swap
+the order of the responses,
+
+01:11:42.670 --> 01:11:45.010
+and we just check if the
+models are consistent.
+
+01:11:45.010 --> 01:11:47.490
+The paper shows that the
+models are not consistent,
+
+01:11:47.490 --> 01:11:51.130
+and then they devise a way
+to make them more consistent.
+
+01:11:51.130 --> 01:11:55.410
+And so there's some stuff--
+there's some math in the paper.
+
+01:11:55.410 --> 01:11:59.550
+I think they develop a
+lot of formalizations
+
+01:11:59.550 --> 01:12:01.330
+that properly address this.
+
+01:12:01.330 --> 01:12:03.670
+You can read the
+paper more thoroughly
+
+01:12:03.670 --> 01:12:05.010
+if you want to understand how.
+
+01:12:05.010 --> 01:12:07.110
+But anyway, that's one thing.
+
+01:12:07.110 --> 01:12:11.130
+The other thing is concurrent
+to the Chatbot Arena stuff.
+
+01:12:11.130 --> 01:12:14.440
+We have probably talked about
+the Alpaca paper before.
+
+01:12:14.440 --> 01:12:16.960
+And with Alpaca, what
+they did was, OK,
+
+01:12:16.960 --> 01:12:20.920
+let's take a look at
+using GPT-4o or GPT-4
+
+01:12:20.920 --> 01:12:23.560
+mini as the judge
+instead of humans
+
+01:12:23.560 --> 01:12:26.740
+to allow for automated
+benchmarking of instruction
+
+01:12:26.740 --> 01:12:27.680
+following.
+
+01:12:27.680 --> 01:12:30.760
+A follow-up paper
+from Yann Dubois, one
+
+01:12:30.760 --> 01:12:33.560
+of the original members of
+the Alpaca group, as they
+
+01:12:33.560 --> 01:12:36.800
+found out that, if
+you don't constrain
+
+01:12:36.800 --> 01:12:39.960
+the length of the summarization
+or the length of the model's
+
+01:12:39.960 --> 01:12:45.440
+output, that your reward model
+is going to start training
+
+01:12:45.440 --> 01:12:48.898
+and biasing-- be trained
+in a way where it's biased
+
+01:12:48.898 --> 01:12:50.440
+towards the length
+of the completion,
+
+01:12:50.440 --> 01:12:51.960
+and longer answers are better.
+
+01:12:51.960 --> 01:12:54.500
+And so this is clearly
+not something that's good,
+
+01:12:54.500 --> 01:12:57.860
+especially when it comes to
+something like summarization.
+
+01:12:57.860 --> 01:13:00.720
+So here, they apply--
+
+01:13:00.720 --> 01:13:03.300
+the general high-level
+idea is that, all right,
+
+01:13:03.300 --> 01:13:06.240
+we're going to investigate
+this setting where let's apply
+
+01:13:06.240 --> 01:13:09.080
+a length penalty both
+to the benchmark,
+
+01:13:09.080 --> 01:13:13.140
+but then also to the
+post-training objective
+
+01:13:13.140 --> 01:13:14.560
+for instruction following.
+
+01:13:14.560 --> 01:13:16.060
+Let's see what happens.
+
+01:13:16.060 --> 01:13:18.660
+And so what they
+show here is that,
+
+01:13:18.660 --> 01:13:24.060
+with these original models, if
+you just grade in the vanilla
+
+01:13:24.060 --> 01:13:29.100
+AlpacaEval setting, you'll see
+that the verbose completions
+
+01:13:29.100 --> 01:13:31.760
+always score better than
+the more concise ones,
+
+01:13:31.760 --> 01:13:33.700
+and that's evidence
+of the models being
+
+01:13:33.700 --> 01:13:35.980
+biased towards longer things.
+
+01:13:35.980 --> 01:13:41.260
+Once we control for length,
+the scores get more normalized.
+
+01:13:41.260 --> 01:13:42.900
+Cool.
+
+01:13:42.900 --> 01:13:48.620
+And then, Autometrics,
+which is Michael's paper,
+
+01:13:48.620 --> 01:13:54.480
+with some tasks, some open-ended
+text completion tasks,
+
+01:13:54.480 --> 01:13:55.920
+it's pretty easy to grade.
+
+01:13:55.920 --> 01:13:59.820
+The questions are not
+particularly challenging.
+
+01:13:59.820 --> 01:14:01.900
+And so you don't
+really need an expert
+
+01:14:01.900 --> 01:14:04.080
+to grade that instruction.
+
+01:14:04.080 --> 01:14:07.340
+And here, what Autometrics
+takes a look at
+
+01:14:07.340 --> 01:14:10.030
+is it's motivated by,
+all right, there's
+
+01:14:10.030 --> 01:14:13.950
+some new tasks
+where this paradigm
+
+01:14:13.950 --> 01:14:18.030
+of having these new
+tasks and then generating
+
+01:14:18.030 --> 01:14:20.630
+a bunch of human
+preferences that vote
+
+01:14:20.630 --> 01:14:22.250
+between different completions.
+
+01:14:22.250 --> 01:14:23.650
+It's pretty expensive.
+
+01:14:23.650 --> 01:14:27.670
+And so can we very
+quickly use bootstrap just
+
+01:14:27.670 --> 01:14:30.630
+like a handful of human labels
+that produces a judge that
+
+01:14:30.630 --> 01:14:31.970
+mimics this judgment?
+
+01:14:31.970 --> 01:14:36.270
+So this is, I guess, before
+people called it few-shot
+
+01:14:36.270 --> 01:14:36.770
+learning.
+
+01:14:36.770 --> 01:14:39.830
+But it's like, when you have a
+much more limited data sample,
+
+01:14:39.830 --> 01:14:41.910
+can you properly
+mimic human judges?
+
+01:14:41.910 --> 01:14:45.070
+And the idea here
+is that Michael
+
+01:14:45.070 --> 01:14:50.790
+devised this big set of
+metrics along with and then
+
+01:14:50.790 --> 01:14:52.610
+filtering down these metrics.
+
+01:14:52.610 --> 01:14:54.630
+So there's this whole pipeline.
+
+01:14:54.630 --> 01:14:59.110
+But the idea is that we
+identify a set of metrics
+
+01:14:59.110 --> 01:15:02.390
+that are most in line
+for this particular task
+
+01:15:02.390 --> 01:15:04.490
+to this human judgment.
+
+01:15:04.490 --> 01:15:07.550
+So I think a simplified
+way to understand
+
+01:15:07.550 --> 01:15:13.040
+this is that, hey, you
+have a metric bank,
+
+01:15:13.040 --> 01:15:17.440
+and you have a very
+different set of tasks
+
+01:15:17.440 --> 01:15:20.180
+that you might grade on and
+then a human population.
+
+01:15:20.180 --> 01:15:23.960
+How do you create more
+customized metrics
+
+01:15:23.960 --> 01:15:25.920
+for these type of
+tasks and these type
+
+01:15:25.920 --> 01:15:28.000
+of language model
+grading-- sorry,
+
+01:15:28.000 --> 01:15:30.580
+and these types of human
+graders very quickly?
+
+01:15:30.580 --> 01:15:34.760
+So it's customized to
+more specific populations
+
+01:15:34.760 --> 01:15:39.720
+of human grading
+and types of tasks
+
+01:15:39.720 --> 01:15:41.860
+and generating judges
+for those very quickly.
+
+01:15:41.860 --> 01:15:43.900
+So anyway, sorry,
+this is very quick.
+
+01:15:43.900 --> 01:15:45.380
+I know I have
+three minutes left.
+
+01:15:45.380 --> 01:15:49.680
+So just to get through the rest
+of this, for the nondeterminism,
+
+01:15:49.680 --> 01:15:54.920
+we covered this
+question early on of,
+
+01:15:54.920 --> 01:15:57.640
+when you have multiple
+rollouts-- this is taking
+
+01:15:57.640 --> 01:16:00.680
+a step back from language
+model as judges-- how
+
+01:16:00.680 --> 01:16:03.300
+do you report the
+scores properly?
+
+01:16:03.300 --> 01:16:05.460
+And so you've already
+seen this slide before.
+
+01:16:05.460 --> 01:16:08.280
+So to go through each
+of these concretely,
+
+01:16:08.280 --> 01:16:12.825
+pass@k was introduced
+before the HumanEval paper.
+
+01:16:12.825 --> 01:16:15.200
+There are already some coding
+problems that looked at it,
+
+01:16:15.200 --> 01:16:18.080
+but this is the one where
+they made it explicit.
+
+01:16:18.080 --> 01:16:23.500
+And in this case, especially
+for your homework 2,
+
+01:16:23.500 --> 01:16:28.820
+I think pass@k is worth
+using as your key metric
+
+01:16:28.820 --> 01:16:34.380
+if you find that you are
+challenging the language
+
+01:16:34.380 --> 01:16:37.940
+model with a task that is
+fundamentally quite difficult
+
+01:16:37.940 --> 01:16:40.840
+and you just care that
+it passed at least once.
+
+01:16:40.840 --> 01:16:45.740
+So the math on the right,
+so the high-level goal
+
+01:16:45.740 --> 01:16:48.820
+here is you want a
+metric that just reports,
+
+01:16:48.820 --> 01:16:53.300
+how often does the model
+solve the task at least once?
+
+01:16:53.300 --> 01:16:57.220
+The reason we have these
+combinatorics and this expected
+
+01:16:57.220 --> 01:16:59.220
+value and all this
+sort of math around it
+
+01:16:59.220 --> 01:17:04.380
+is to make the calculation of
+this metric agnostic to order.
+
+01:17:04.380 --> 01:17:06.470
+And so you can read the
+paper a little bit more
+
+01:17:06.470 --> 01:17:08.930
+specifically, but it's
+basically saying, OK,
+
+01:17:08.930 --> 01:17:11.190
+if we do five rollouts--
+
+01:17:11.190 --> 01:17:13.110
+and you have a couple numbers.
+
+01:17:13.110 --> 01:17:15.310
+So 5 in this case
+is going to be n,
+
+01:17:15.310 --> 01:17:19.750
+and your k is going to be
+3 Let's do five rollouts.
+
+01:17:19.750 --> 01:17:23.050
+What is our pass at three,
+given we're doing five rollouts?
+
+01:17:23.050 --> 01:17:27.270
+And so the idea here is that
+your pass@3 basically means,
+
+01:17:27.270 --> 01:17:30.790
+hey, if we do three
+runs, how many times
+
+01:17:30.790 --> 01:17:33.430
+does it pass at least
+once out of those three?
+
+01:17:33.430 --> 01:17:35.750
+And you can do this
+calculation and make sure
+
+01:17:35.750 --> 01:17:37.590
+that the score
+that you report is
+
+01:17:37.590 --> 01:17:41.410
+agnostic to the ordering
+of these trials,
+
+01:17:41.410 --> 01:17:42.910
+if that makes sense.
+
+01:17:42.910 --> 01:17:44.110
+Cool.
+
+01:17:44.110 --> 01:17:47.270
+Pass^k is basically
+the inverse of this.
+
+01:17:47.270 --> 01:17:49.830
+So this is kind of like
+the tau-bench scenario
+
+01:17:49.830 --> 01:17:52.490
+where with customer
+service or something,
+
+01:17:52.490 --> 01:17:55.350
+you care more that the language
+model gets the problem correct
+
+01:17:55.350 --> 01:17:56.750
+every single time.
+
+01:17:56.750 --> 01:17:59.810
+And so this score is
+simply measuring, hey,
+
+01:17:59.810 --> 01:18:05.200
+if you do n rollouts and
+you're calculating a pass^k
+
+01:18:05.200 --> 01:18:08.080
+or something like that,
+then how many times--
+
+01:18:08.080 --> 01:18:10.040
+if you do these
+three trials, what's
+
+01:18:10.040 --> 01:18:12.640
+the likelihood that
+every single trial
+
+01:18:12.640 --> 01:18:14.380
+is going to result in a pass?
+
+01:18:14.380 --> 01:18:17.340
+And so that's a different
+way to report this metric.
+
+01:18:17.340 --> 01:18:22.340
+And then this is just making it
+very explicit about why average
+
+01:18:22.340 --> 01:18:24.820
+is potentially not a good idea.
+
+01:18:24.820 --> 01:18:28.600
+So just to make
+it very concrete,
+
+01:18:28.600 --> 01:18:31.500
+you guys will create your
+one task for homework 2,
+
+01:18:31.500 --> 01:18:34.200
+and you can imagine
+when you do rollouts.
+
+01:18:34.200 --> 01:18:37.580
+And when you run Gemini
+3.8 on all of those tasks,
+
+01:18:37.580 --> 01:18:38.920
+it can look very different.
+
+01:18:38.920 --> 01:18:42.160
+So I guess in the
+homework case, you're
+
+01:18:42.160 --> 01:18:44.560
+only going to create one task.
+
+01:18:44.560 --> 01:18:46.080
+But if you created
+a benchmark where
+
+01:18:46.080 --> 01:18:49.840
+you have multiple tasks,
+agent A and agent B,
+
+01:18:49.840 --> 01:18:52.660
+they solve it clearly in
+very, very different ways.
+
+01:18:52.660 --> 01:18:54.333
+If you simply
+report the average,
+
+01:18:54.333 --> 01:18:55.500
+it's going to look the same.
+
+01:18:55.500 --> 01:18:59.780
+But if you report pass@k
+versus pass^k, you'll get very,
+
+01:18:59.780 --> 01:19:02.640
+very different numbers for
+the performance of A and B.
+
+01:19:02.640 --> 01:19:04.820
+And so again, at
+the end of the day,
+
+01:19:04.820 --> 01:19:07.820
+depends on the task in terms
+of which one you report.
+
+01:19:07.820 --> 01:19:12.120
+There's not necessarily an
+absolutely correct one to use.
+
+01:19:12.120 --> 01:19:13.320
+Cool.
+
+01:19:13.320 --> 01:19:16.220
+So I guess to
+summarize a little bit,
+
+01:19:16.220 --> 01:19:22.792
+with pass@k, this is maybe you
+have a super hard math problem.
+
+01:19:22.792 --> 01:19:25.000
+You're not afraid of throwing
+a lot of compute at it.
+
+01:19:25.000 --> 01:19:26.900
+You just care that
+it gets solved once.
+
+01:19:26.900 --> 01:19:29.940
+pass^k, you care more
+about reliability.
+
+01:19:29.940 --> 01:19:30.660
+OK, cool.
+
+01:19:30.660 --> 01:19:31.160
+All right.
+
+01:19:31.160 --> 01:19:32.280
+This is the last slide.
+
+01:19:32.280 --> 01:19:37.340
+I guess I won't see you
+guys for the next lecture.
+
+01:19:37.340 --> 01:19:39.900
+Next week, we'll talk
+about agent safety.
+
+01:19:39.900 --> 01:19:42.820
+The next lecture, we'll
+have Carlos and Alex, who
+
+01:19:42.820 --> 01:19:45.580
+are part of the original
+SWE-bench team, come.
+
+01:19:45.580 --> 01:19:49.200
+So we'll do a guest lecture
+with them on Monday.
+
+01:19:49.200 --> 01:19:52.140
+And then I'll see you guys one
+last time for the coding agents
+
+01:19:52.140 --> 01:19:54.400
+lecture after Thanksgiving.
+
+01:19:54.400 --> 01:19:54.900
+Cool.
+
+01:19:54.900 --> 01:19:55.880
+Thanks, everybody.
+
+01:19:55.880 --> 01:19:57.430
+Thanks.
+

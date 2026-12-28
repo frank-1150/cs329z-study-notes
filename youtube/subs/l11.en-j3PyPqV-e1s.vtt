@@ -1,0 +1,6926 @@
+WEBVTT
+Kind: captions
+Language: en
+
+00:00:05.480 --> 00:00:07.420
+It's really nice
+to meet everybody.
+
+00:00:07.420 --> 00:00:10.040
+Just as a quick way of
+reintroducing myself,
+
+00:00:10.040 --> 00:00:11.260
+my name is John.
+
+00:00:11.260 --> 00:00:14.840
+I'm currently a third-year
+PhD with [? D, ?]
+
+00:00:14.840 --> 00:00:18.260
+and I have mainly focused on
+coding agents in the past.
+
+00:00:18.260 --> 00:00:22.920
+So if folks are familiar with
+SWE-bench or a SWE-agent program
+
+00:00:22.920 --> 00:00:25.920
+bench more recently, this
+is all the kind of stuff
+
+00:00:25.920 --> 00:00:27.760
+that I've worked on in the past.
+
+00:00:27.760 --> 00:00:31.720
+So as a segue then
+into what we're
+
+00:00:31.720 --> 00:00:34.360
+going to talk about with
+the second half of the class
+
+00:00:34.360 --> 00:00:38.040
+starting, as a
+reminder, we've kind of
+
+00:00:38.040 --> 00:00:41.000
+gone through a lot
+of great material
+
+00:00:41.000 --> 00:00:44.240
+about how do you actually
+build agents and early
+
+00:00:44.240 --> 00:00:47.620
+on, definitionally like,
+what is an agent even mean?
+
+00:00:47.620 --> 00:00:51.660
+So we talked about the
+ReAct loop and RAG.
+
+00:00:51.660 --> 00:00:54.260
+And last time in the
+past couple lectures,
+
+00:00:54.260 --> 00:00:57.040
+you talked about a lot of
+these meaningful augmentations
+
+00:00:57.040 --> 00:01:00.360
+like memory or
+multi-agent systems,
+
+00:01:00.360 --> 00:01:03.060
+which is kind of a
+hotter topic these days.
+
+00:01:03.060 --> 00:01:05.960
+And then most recently, you
+talked about optimization,
+
+00:01:05.960 --> 00:01:08.180
+which is how to actually
+make the systems
+
+00:01:08.180 --> 00:01:11.500
+around these language
+models better.
+
+00:01:11.500 --> 00:01:14.660
+In the second half, we're going
+to switch gears a little bit
+
+00:01:14.660 --> 00:01:18.000
+and attack a couple of
+these smaller submodules.
+
+00:01:18.000 --> 00:01:20.220
+So first, we're going
+to talk about data,
+
+00:01:20.220 --> 00:01:23.060
+which is going to be today's
+lecture and the next one.
+
+00:01:23.060 --> 00:01:26.300
+And then we're going to shift
+gears and talk about evaluation.
+
+00:01:26.300 --> 00:01:28.920
+And then towards the end with
+the remaining four lectures,
+
+00:01:28.920 --> 00:01:32.280
+we're going to talk about just
+different kinds of agents.
+
+00:01:32.280 --> 00:01:35.060
+So from more general
+principles, we're
+
+00:01:35.060 --> 00:01:39.540
+going to dial into
+more specific domains.
+
+00:01:39.540 --> 00:01:43.540
+So hopefully very,
+very exciting.
+
+00:01:43.540 --> 00:01:44.180
+All right.
+
+00:01:44.180 --> 00:01:44.820
+OK.
+
+00:01:44.820 --> 00:01:48.660
+So with today's
+roadmap, the lecture
+
+00:01:48.660 --> 00:01:51.560
+is what data do agents need.
+
+00:01:51.560 --> 00:01:55.260
+So last time, we talked about
+optimizing the scaffolding
+
+00:01:55.260 --> 00:01:58.480
+around a language model
+that makes it agentic.
+
+00:01:58.480 --> 00:02:01.520
+Today, we're going to talk about
+what it means for the language
+
+00:02:01.520 --> 00:02:04.640
+model itself to become
+more agentic, with data
+
+00:02:04.640 --> 00:02:06.960
+as the primary intervention.
+
+00:02:06.960 --> 00:02:10.160
+So we're going to go through
+these five level topics--
+
+00:02:10.160 --> 00:02:12.160
+or four high-level topics.
+
+00:02:12.160 --> 00:02:15.760
+I'm going to try to make sure
+I abide by the time well.
+
+00:02:15.760 --> 00:02:17.600
+And just like with
+my lectures, I'll
+
+00:02:17.600 --> 00:02:21.120
+keep a TLDR, which
+is the main takeaway.
+
+00:02:21.120 --> 00:02:24.280
+How do you actually think
+about the lens with which you
+
+00:02:24.280 --> 00:02:25.960
+ingest this material?
+
+00:02:25.960 --> 00:02:30.120
+I think, generally, LLMs have
+gotten very, very good at agent
+
+00:02:30.120 --> 00:02:32.440
+tasks in the past two years.
+
+00:02:32.440 --> 00:02:37.640
+You went from SWE-bench in 2023,
+when the models could barely
+
+00:02:37.640 --> 00:02:40.760
+write bash commands and
+were not able to interact
+
+00:02:40.760 --> 00:02:43.080
+with the terminal
+properly to now,
+
+00:02:43.080 --> 00:02:46.160
+it can do really crazy
+tasks on terminal bench.
+
+00:02:46.160 --> 00:02:49.280
+And so data is a
+very, very core reason
+
+00:02:49.280 --> 00:02:50.940
+as to why that's happening.
+
+00:02:50.940 --> 00:02:54.260
+It's not just that the
+scaffolds are more advanced,
+
+00:02:54.260 --> 00:02:56.130
+but it's the
+underlying model that's
+
+00:02:56.130 --> 00:03:01.130
+more inclined, more capable
+of doing these kinds of tasks.
+
+00:03:01.130 --> 00:03:04.930
+So we're going to take a look
+at what agentic data actually
+
+00:03:04.930 --> 00:03:09.170
+means, especially with respect
+to things like pretraining data
+
+00:03:09.170 --> 00:03:12.130
+or tokens and stuff like that.
+
+00:03:12.130 --> 00:03:14.130
+And then we'll
+pivot around to look
+
+00:03:14.130 --> 00:03:16.650
+at a bunch of papers that
+talk about how we actually
+
+00:03:16.650 --> 00:03:21.010
+mint agentic data at scale,
+and then we'll talk about some
+
+00:03:21.010 --> 00:03:24.610
+of the pitfalls and
+common traps with respect
+
+00:03:24.610 --> 00:03:27.730
+to if you train a model
+on agentic data, what
+
+00:03:27.730 --> 00:03:30.670
+are some potentially
+unwanted behaviors.
+
+00:03:30.670 --> 00:03:31.170
+Cool?
+
+00:03:31.170 --> 00:03:31.670
+OK.
+
+00:03:31.670 --> 00:03:33.670
+So without further
+ado, let's launch in.
+
+00:03:33.670 --> 00:03:36.090
+And then of course, if
+people have any questions,
+
+00:03:36.090 --> 00:03:38.130
+feel free to interject.
+
+00:03:38.130 --> 00:03:38.950
+OK, great.
+
+00:03:38.950 --> 00:03:40.850
+So starting with the
+motivation, right?
+
+00:03:40.850 --> 00:03:42.530
+We just talked about it.
+
+00:03:42.530 --> 00:03:44.650
+Last time, you have memory.
+
+00:03:44.650 --> 00:03:47.030
+You have multi-agent systems.
+
+00:03:47.030 --> 00:03:48.150
+You have tools.
+
+00:03:48.150 --> 00:03:51.170
+You have the workflow with
+which the model is actually
+
+00:03:51.170 --> 00:03:55.790
+interacting, whether it's
+ReAct, whether it's Reflexion
+
+00:03:55.790 --> 00:04:00.590
+or Reflection, whether
+it's like, think and plan
+
+00:04:00.590 --> 00:04:02.610
+and execute, things like that.
+
+00:04:02.610 --> 00:04:07.430
+So we've all generally,
+in this discussion,
+
+00:04:07.430 --> 00:04:10.610
+treated the language model
+as something that was frozen.
+
+00:04:10.610 --> 00:04:15.110
+We're not actually updating
+the language model in any way
+
+00:04:15.110 --> 00:04:18.310
+to make it adapt for the task.
+
+00:04:18.310 --> 00:04:21.310
+Today, we're going to
+address that very directly.
+
+00:04:21.310 --> 00:04:25.790
+So to motivate it a little
+bit, because we're at Stanford
+
+00:04:25.790 --> 00:04:28.790
+and we always think
+about startups and money,
+
+00:04:28.790 --> 00:04:30.930
+data is a big thing these days.
+
+00:04:30.930 --> 00:04:38.490
+So if you're plugged into the AI
+news, there's a lot of evidence.
+
+00:04:38.490 --> 00:04:40.030
+So we'll go through one by one.
+
+00:04:40.030 --> 00:04:43.270
+From Percy's 336
+class where this
+
+00:04:43.270 --> 00:04:45.950
+is talking about the
+fundamentals of language models
+
+00:04:45.950 --> 00:04:48.710
+and how to train a
+model from scratch,
+
+00:04:48.710 --> 00:04:50.390
+he has a slide in
+there that just
+
+00:04:50.390 --> 00:04:54.770
+states that data is the most
+important thing to get right.
+
+00:04:54.770 --> 00:04:56.610
+One interesting
+thought experiment
+
+00:04:56.610 --> 00:05:00.650
+is if you took the same
+model from three years ago
+
+00:05:00.650 --> 00:05:03.930
+and trained it on
+today's data, versus you
+
+00:05:03.930 --> 00:05:06.930
+take data from three
+years ago and trained it
+
+00:05:06.930 --> 00:05:10.290
+on the best architecture
+today, which module
+
+00:05:10.290 --> 00:05:12.250
+do you think would be better?
+
+00:05:12.250 --> 00:05:14.090
+And I think there's
+a common consensus
+
+00:05:14.090 --> 00:05:18.610
+that it's really the data today
+that makes a big difference.
+
+00:05:18.610 --> 00:05:20.930
+And the architecture,
+while important,
+
+00:05:20.930 --> 00:05:23.570
+has been more incremental.
+
+00:05:23.570 --> 00:05:27.090
+And you can see
+this manifest also
+
+00:05:27.090 --> 00:05:29.630
+in the behavior of
+the frontier labs.
+
+00:05:29.630 --> 00:05:33.690
+So whether it's like folks,
+researcher at OpenAI writing
+
+00:05:33.690 --> 00:05:36.750
+a blog about how data
+is really important,
+
+00:05:36.750 --> 00:05:41.050
+or even if you look at model
+reports-- not just Llama 3,
+
+00:05:41.050 --> 00:05:45.570
+you look at Kimi or
+MiniMax or DeepSeek--
+
+00:05:45.570 --> 00:05:47.750
+any of the papers
+that open source
+
+00:05:47.750 --> 00:05:49.690
+the weights of
+their models, you'll
+
+00:05:49.690 --> 00:05:52.630
+quickly see that they
+don't open source the data.
+
+00:05:52.630 --> 00:05:56.770
+And I think that's very
+telling of how important it is.
+
+00:05:56.770 --> 00:05:57.270
+Cool.
+
+00:05:57.270 --> 00:05:59.030
+And then on the
+flip side, there's
+
+00:05:59.030 --> 00:06:04.830
+a lot of people who are working
+on data vending startups, right?
+
+00:06:04.830 --> 00:06:08.150
+So if you do decide to start
+a data vending startup, let me
+
+00:06:08.150 --> 00:06:11.870
+know, and I'd definitely be
+happy to invest a little bit.
+
+00:06:11.870 --> 00:06:15.172
+But anyway, you have
+companies like Mercor--
+
+00:06:15.172 --> 00:06:16.630
+Google just bought
+a startup called
+
+00:06:16.630 --> 00:06:21.230
+Mechanize that builds out these
+really elaborate environments.
+
+00:06:21.230 --> 00:06:23.530
+And for the past
+one to two years,
+
+00:06:23.530 --> 00:06:27.870
+I think the demand and the
+supply for data vending
+
+00:06:27.870 --> 00:06:29.610
+has skyrocketed.
+
+00:06:29.610 --> 00:06:33.510
+And we'll see early on with
+companies like Scale AI
+
+00:06:33.510 --> 00:06:38.950
+in like 2019, 2018, they
+were selling more basic data
+
+00:06:38.950 --> 00:06:42.050
+in the form of, hey, you
+just needed a big web crawl,
+
+00:06:42.050 --> 00:06:44.950
+and then you could
+pre-train a language model.
+
+00:06:44.950 --> 00:06:47.270
+But we'll notice
+with agentic data
+
+00:06:47.270 --> 00:06:51.430
+that the format of this data is
+typically a lot more complex.
+
+00:06:51.430 --> 00:06:55.050
+So we're not just talking
+about unstructured large swaths
+
+00:06:55.050 --> 00:06:57.050
+of documents and tokens.
+
+00:06:57.050 --> 00:07:00.050
+We're talking about
+trajectories and environments
+
+00:07:00.050 --> 00:07:05.330
+and just things that are more
+complex in their form factor.
+
+00:07:05.330 --> 00:07:05.930
+Cool.
+
+00:07:05.930 --> 00:07:10.450
+OK, so as a quick rehash,
+hopefully people here
+
+00:07:10.450 --> 00:07:14.250
+have had some experience with
+respect to training language
+
+00:07:14.250 --> 00:07:17.730
+models and what that actually
+looks like in practice.
+
+00:07:17.730 --> 00:07:19.570
+As a quick rehash,
+remember, there's
+
+00:07:19.570 --> 00:07:22.970
+generally three
+stages of training
+
+00:07:22.970 --> 00:07:25.330
+that we generally talk about.
+
+00:07:25.330 --> 00:07:27.090
+With pre-training,
+this is something
+
+00:07:27.090 --> 00:07:31.210
+that Michael talked about very
+early on in the first one or two
+
+00:07:31.210 --> 00:07:33.850
+lectures, which
+was you had a model
+
+00:07:33.850 --> 00:07:38.290
+and then you feed it tons and
+tons of text corpuses scraped
+
+00:07:38.290 --> 00:07:42.170
+from the web or
+big copies of books
+
+00:07:42.170 --> 00:07:45.450
+and you pre-train the model
+against this simple objective
+
+00:07:45.450 --> 00:07:48.980
+of like Perplexity, of
+picking the next token, right?
+
+00:07:48.980 --> 00:07:52.840
+But on top of that, to then
+make the language model
+
+00:07:52.840 --> 00:07:57.020
+more conversational, more able
+to respond to dialogue instead
+
+00:07:57.020 --> 00:08:00.540
+of just completing a
+sentence, then mid training
+
+00:08:00.540 --> 00:08:04.540
+and fine tuning emerged as
+a more prominent paradigm
+
+00:08:04.540 --> 00:08:07.040
+in like 2022, 2023.
+
+00:08:07.040 --> 00:08:10.080
+That's what really led
+to ChatGPT, initially.
+
+00:08:10.080 --> 00:08:17.480
+And then after that, with the
+DeepSeek-R1 paper in early 2025,
+
+00:08:17.480 --> 00:08:21.660
+and now that we're in
+2026 with math reasoning
+
+00:08:21.660 --> 00:08:25.380
+and coding reasoning and
+the integration of reasoning
+
+00:08:25.380 --> 00:08:28.540
+and agentic
+behaviors, now we also
+
+00:08:28.540 --> 00:08:31.300
+have this post-training
+reinforcement learning
+
+00:08:31.300 --> 00:08:32.539
+phase, right?
+
+00:08:32.539 --> 00:08:35.820
+So hopefully this seems
+familiar to people.
+
+00:08:35.820 --> 00:08:41.340
+But underneath all of these
+training schemas or objectives,
+
+00:08:41.340 --> 00:08:44.820
+there's different kinds of data
+with different form factors
+
+00:08:44.820 --> 00:08:47.440
+that really power that
+training paradigm.
+
+00:08:47.440 --> 00:08:50.040
+So the main two today that
+we're going to be talking about
+
+00:08:50.040 --> 00:08:52.980
+are conversations
+or trajectories,
+
+00:08:52.980 --> 00:08:56.960
+which is behind fine tuning,
+and then environments, which
+
+00:08:56.960 --> 00:08:59.120
+is for reinforcement learning.
+
+00:08:59.120 --> 00:08:59.800
+Cool.
+
+00:08:59.800 --> 00:09:01.600
+OK.
+
+00:09:01.600 --> 00:09:04.600
+So why do we actually
+need environments
+
+00:09:04.600 --> 00:09:07.440
+or these kind of demonstrations
+and trajectories?
+
+00:09:07.440 --> 00:09:10.000
+You might be asking
+yourself, the web
+
+00:09:10.000 --> 00:09:13.440
+already has all the
+knowledge that is needed.
+
+00:09:13.440 --> 00:09:18.480
+Why do we need to spend
+extra effort or extra data
+
+00:09:18.480 --> 00:09:21.360
+and compute to actually
+turn a model agentic?
+
+00:09:21.360 --> 00:09:24.440
+So I think there's a
+lot of good explanations
+
+00:09:24.440 --> 00:09:26.280
+that people have come up with.
+
+00:09:26.280 --> 00:09:28.767
+One that we'll use to
+motivate the way we'll
+
+00:09:28.767 --> 00:09:30.600
+think about it in this
+lecture in particular
+
+00:09:30.600 --> 00:09:33.520
+is just think of the internet
+as sort of like a textbook.
+
+00:09:33.520 --> 00:09:35.680
+You have all the
+information there.
+
+00:09:35.680 --> 00:09:39.480
+The model is able to just
+learn all these factoids.
+
+00:09:39.480 --> 00:09:41.840
+But then with respect
+to actually reading
+
+00:09:41.840 --> 00:09:45.140
+a chemistry textbook
+versus carrying out
+
+00:09:45.140 --> 00:09:48.620
+like a titration experiment
+or something like that,
+
+00:09:48.620 --> 00:09:51.540
+you might want a
+lab or a wet lab
+
+00:09:51.540 --> 00:09:54.340
+that people can
+actually carry out
+
+00:09:54.340 --> 00:09:58.620
+the execution of book knowledge,
+operationalized as interacting
+
+00:09:58.620 --> 00:09:59.880
+against an environment.
+
+00:09:59.880 --> 00:10:02.440
+So there's many ways
+to think about this.
+
+00:10:02.440 --> 00:10:07.900
+But using that analogy mapped
+onto something like coding.
+
+00:10:07.900 --> 00:10:09.380
+You have GitHub.
+
+00:10:09.380 --> 00:10:11.920
+All the code is stored
+in its surface form,
+
+00:10:11.920 --> 00:10:15.740
+and you can read all of the
+Python code that you want.
+
+00:10:15.740 --> 00:10:19.540
+But something that pre-training
+directly on that surface form
+
+00:10:19.540 --> 00:10:22.580
+lacks is the ability to
+actually run that code
+
+00:10:22.580 --> 00:10:26.260
+and to invoke like uv
+and pip install, see
+
+00:10:26.260 --> 00:10:28.960
+the standard output, and
+then iterate against that.
+
+00:10:28.960 --> 00:10:32.740
+And so that's a good way to
+think about why are environments
+
+00:10:32.740 --> 00:10:34.780
+useful in the first place.
+
+00:10:34.780 --> 00:10:35.980
+Cool.
+
+00:10:35.980 --> 00:10:36.980
+OK.
+
+00:10:36.980 --> 00:10:39.900
+And then on top of
+this, even if you
+
+00:10:39.900 --> 00:10:43.760
+have environments and
+trajectories, then,
+
+00:10:43.760 --> 00:10:45.880
+similar to the
+pre-training paradigm,
+
+00:10:45.880 --> 00:10:48.360
+it becomes very important
+to think about why
+
+00:10:48.360 --> 00:10:50.220
+train on certain kinds of data.
+
+00:10:50.220 --> 00:10:52.680
+Like if I have
+1,000 trajectories,
+
+00:10:52.680 --> 00:10:56.000
+but if I only have compute
+budget to train on a hundred
+
+00:10:56.000 --> 00:10:58.700
+of them, which ones
+do I pick and why?
+
+00:10:58.700 --> 00:11:00.680
+And the same goes for
+environments, right?
+
+00:11:00.680 --> 00:11:04.720
+So we're about to launch
+later in this lecture
+
+00:11:04.720 --> 00:11:08.400
+into a review of a lot of
+data creation pipelines
+
+00:11:08.400 --> 00:11:10.400
+that people have put together.
+
+00:11:10.400 --> 00:11:12.760
+And so something that's
+worth asking yourself
+
+00:11:12.760 --> 00:11:15.360
+as you see these
+is like, OK, what
+
+00:11:15.360 --> 00:11:18.080
+is the quality of these
+trajectories and environments?
+
+00:11:18.080 --> 00:11:20.900
+What kind of capabilities
+might it reflect?
+
+00:11:20.900 --> 00:11:22.560
+What does it miss?
+
+00:11:22.560 --> 00:11:24.400
+And then with
+respect to when you
+
+00:11:24.400 --> 00:11:26.320
+have a lot of this
+kind of data, how
+
+00:11:26.320 --> 00:11:28.080
+do you think about
+choosing which
+
+00:11:28.080 --> 00:11:31.080
+environments and trajectories
+are good to train on?
+
+00:11:31.080 --> 00:11:35.280
+And so this diagram from the
+OpenThoughts-Agent's paper,
+
+00:11:35.280 --> 00:11:39.600
+led by Ludwig and a bunch
+of his students at Stanford,
+
+00:11:39.600 --> 00:11:43.300
+just showed that after
+aggregating all of the agent
+
+00:11:43.300 --> 00:11:45.460
+data that was available--
+this paper was released
+
+00:11:45.460 --> 00:11:46.980
+like a couple months ago.
+
+00:11:46.980 --> 00:11:49.860
+So we're talking like hundreds
+of thousands to millions
+
+00:11:49.860 --> 00:11:54.020
+of trajectories that with
+a finite budget of like,
+
+00:11:54.020 --> 00:11:58.020
+in this case, 100k trajectories,
+like from 316 all the way
+
+00:11:58.020 --> 00:12:01.940
+to 100k, there's ways to pick
+the data mixes such that with
+
+00:12:01.940 --> 00:12:05.260
+the same trajectory budget,
+you get better performance.
+
+00:12:05.260 --> 00:12:06.460
+Cool?
+
+00:12:06.460 --> 00:12:07.300
+OK.
+
+00:12:07.300 --> 00:12:07.800
+All right.
+
+00:12:07.800 --> 00:12:10.760
+So yeah, we'll move on
+to the next section.
+
+00:12:10.760 --> 00:12:12.880
+But I'll briefly
+stop for questions.
+
+00:12:12.880 --> 00:12:14.020
+If not, let's keep going.
+
+00:12:14.020 --> 00:12:14.520
+Yeah?
+
+00:12:14.520 --> 00:12:19.020
+[INAUDIBLE] [? last, ?]
+first [INAUDIBLE]--
+
+00:12:19.020 --> 00:12:19.520
+Yes.
+
+00:12:19.520 --> 00:12:21.660
+[INAUDIBLE] purple to red--
+
+00:12:21.660 --> 00:12:22.380
+Yes.
+
+00:12:22.380 --> 00:12:26.540
+Is that the only difference that
+the [INAUDIBLE] foundation does
+
+00:12:26.540 --> 00:12:30.680
+better is because of the number
+of data sets for each 100k?
+
+00:12:30.680 --> 00:12:32.020
+Oh, I see.
+
+00:12:32.020 --> 00:12:33.740
+Is your question
+why the purple line
+
+00:12:33.740 --> 00:12:36.120
+is higher than the red line
+compared to the other ones?
+
+00:12:36.120 --> 00:12:38.420
+Yeah, so that's
+a great question.
+
+00:12:38.420 --> 00:12:40.550
+The purple line in
+this case refers
+
+00:12:40.550 --> 00:12:42.590
+to a paper called
+SERA, which came out
+
+00:12:42.590 --> 00:12:45.590
+from a bunch of great UW folks.
+
+00:12:45.590 --> 00:12:48.010
+That data set is very
+SWE-bench oriented.
+
+00:12:48.010 --> 00:12:50.170
+So if you look at
+the tasks there,
+
+00:12:50.170 --> 00:12:52.290
+it all looks like
+here's a GitHub repo,
+
+00:12:52.290 --> 00:12:55.790
+here's a GitHub issue,
+try to resolve this issue.
+
+00:12:55.790 --> 00:12:58.190
+So you can imagine, for
+this particular domain,
+
+00:12:58.190 --> 00:13:01.390
+it's actually pretty
+optimized for it.
+
+00:13:01.390 --> 00:13:04.610
+At the end of the day, when you
+train a general purpose agent,
+
+00:13:04.610 --> 00:13:07.670
+if you're thinking from the
+perspective of a frontier model
+
+00:13:07.670 --> 00:13:09.790
+builder, you want
+something that operates
+
+00:13:09.790 --> 00:13:13.230
+very well across a lot of
+agentic benchmarks, right?
+
+00:13:13.230 --> 00:13:15.590
+So that's a really
+good question in that,
+
+00:13:15.590 --> 00:13:19.710
+yeah, if the objective was to
+hyper-optimize for GitHub issue
+
+00:13:19.710 --> 00:13:23.430
+repair, then yeah, maybe that
+would really heavily inform
+
+00:13:23.430 --> 00:13:25.870
+the data mixture you apply.
+
+00:13:25.870 --> 00:13:27.370
+Yeah, great question.
+
+00:13:27.370 --> 00:13:27.870
+Cool.
+
+00:13:27.870 --> 00:13:28.390
+Yes?
+
+00:13:28.390 --> 00:13:29.250
+Yeah?
+
+00:13:29.250 --> 00:13:36.890
+[INAUDIBLE] the folks who
+include cartridges and models.
+
+00:13:36.890 --> 00:13:38.770
+Yeah, that's a
+really good question.
+
+00:13:38.770 --> 00:13:42.250
+We'll talk about this in the
+last section with respect
+
+00:13:42.250 --> 00:13:46.850
+to what agent data
+teaches on accident.
+
+00:13:46.850 --> 00:13:49.010
+So one of the things that
+we'll talk about there
+
+00:13:49.010 --> 00:13:51.750
+is reward hacking and also
+overfitting on a harness.
+
+00:13:51.750 --> 00:13:54.610
+So with these trajectories,
+to your point,
+
+00:13:54.610 --> 00:13:58.030
+when you apply a model
+to an agentic task,
+
+00:13:58.030 --> 00:13:59.950
+as we've seen in the
+previous lectures,
+
+00:13:59.950 --> 00:14:01.550
+the harness is also
+baked in there.
+
+00:14:01.550 --> 00:14:04.650
+So if I am using a
+coding agent harness,
+
+00:14:04.650 --> 00:14:08.050
+and let's just say I only train
+on Codex traces or something
+
+00:14:08.050 --> 00:14:11.370
+like that, but the Codex
+traces have a different toolset
+
+00:14:11.370 --> 00:14:13.690
+from the Claude Code
+traces, so what happens
+
+00:14:13.690 --> 00:14:15.610
+is the model is not
+going to distinguish
+
+00:14:15.610 --> 00:14:17.290
+between like, oh,
+what's harness stuff
+
+00:14:17.290 --> 00:14:20.010
+and what's model capability?
+
+00:14:20.010 --> 00:14:23.530
+I'm just going to learn what
+your data distribution tells
+
+00:14:23.530 --> 00:14:24.510
+me to learn.
+
+00:14:24.510 --> 00:14:25.630
+That includes the harness.
+
+00:14:25.630 --> 00:14:29.190
+So to preview the answer
+to your question a bit--
+
+00:14:29.190 --> 00:14:30.970
+it's a really good
+question-- usually,
+
+00:14:30.970 --> 00:14:32.610
+the way you deal
+with this is you
+
+00:14:32.610 --> 00:14:35.230
+train the model on
+a bunch of harnesses
+
+00:14:35.230 --> 00:14:38.870
+so then it's robust
+and generally able
+
+00:14:38.870 --> 00:14:41.470
+to follow the tool calls
+and the instructions
+
+00:14:41.470 --> 00:14:43.730
+across a variety
+of agent systems.
+
+00:14:43.730 --> 00:14:44.230
+Yeah.
+
+00:14:44.230 --> 00:14:44.930
+Cool.
+
+00:14:44.930 --> 00:14:45.430
+OK.
+
+00:14:45.430 --> 00:14:46.750
+All right.
+
+00:14:46.750 --> 00:14:51.190
+OK, so let's talk about agent
+data and what that means.
+
+00:14:51.190 --> 00:14:53.250
+So as we've already
+been hinting at,
+
+00:14:53.250 --> 00:14:55.090
+there's trajectory
+and environment.
+
+00:14:55.090 --> 00:14:57.150
+What do these words
+actually mean?
+
+00:14:57.150 --> 00:14:58.330
+What's trajectory?
+
+00:14:58.330 --> 00:15:00.530
+You can almost think
+of it as a dialogue.
+
+00:15:00.530 --> 00:15:03.310
+So if you have seen a
+conversation data set
+
+00:15:03.310 --> 00:15:05.410
+like WildChat or
+something like that,
+
+00:15:05.410 --> 00:15:07.590
+or if you've just
+played with ChatGPT,
+
+00:15:07.590 --> 00:15:11.830
+just think of that dialogue, but
+effectively store it as a JSON.
+
+00:15:11.830 --> 00:15:15.967
+The difference between ChatGPT
+and an agent trajectory
+
+00:15:15.967 --> 00:15:17.550
+is, of course, what
+we've been talking
+
+00:15:17.550 --> 00:15:20.070
+about this whole time,
+which is it's not simply
+
+00:15:20.070 --> 00:15:23.630
+just dialogue where you say
+something and the language model
+
+00:15:23.630 --> 00:15:27.050
+replies, it's the model
+invokes an action.
+
+00:15:27.050 --> 00:15:29.870
+If it's like using coding
+as the general vehicle
+
+00:15:29.870 --> 00:15:32.510
+to explain these
+things, it does an ls
+
+00:15:32.510 --> 00:15:35.730
+and then it receives
+the standard output
+
+00:15:35.730 --> 00:15:39.070
+of whatever's in your current
+folder as the observation.
+
+00:15:39.070 --> 00:15:42.430
+And sometimes, it'll just invoke
+another action afterwards,
+
+00:15:42.430 --> 00:15:47.310
+like maybe the model's task is
+to fix a bug in a certain file.
+
+00:15:47.310 --> 00:15:49.490
+So based on the ls
+it will then decide
+
+00:15:49.490 --> 00:15:53.530
+to cd, that's the next action,
+and then the observation
+
+00:15:53.530 --> 00:15:55.850
+will basically be nothing.
+
+00:15:55.850 --> 00:15:58.090
+So it's interwoven there.
+
+00:15:58.090 --> 00:16:00.490
+As with the ReAct
+paradigm, which
+
+00:16:00.490 --> 00:16:04.250
+is pretty much the predominant
+paradigm for agents today,
+
+00:16:04.250 --> 00:16:06.350
+you'll also have
+thoughts woven in.
+
+00:16:06.350 --> 00:16:09.750
+So usually, you'll see
+the model saying like,
+
+00:16:09.750 --> 00:16:11.410
+hmm, to address
+this task, first I
+
+00:16:11.410 --> 00:16:14.890
+need to take a look at the
+current file system, ls.
+
+00:16:14.890 --> 00:16:21.150
+Observation, cd, observation,
+another ls, opens the file,
+
+00:16:21.150 --> 00:16:23.930
+and then it's this back
+and forth, back and forth.
+
+00:16:23.930 --> 00:16:25.810
+And then typically
+with these tasks,
+
+00:16:25.810 --> 00:16:29.410
+this sequence of
+ReAct observations
+
+00:16:29.410 --> 00:16:33.310
+keeps going until the model
+decides to submit or something
+
+00:16:33.310 --> 00:16:33.810
+like that.
+
+00:16:33.810 --> 00:16:38.117
+So it's basically just a
+JSON file of these terms.
+
+00:16:38.117 --> 00:16:39.950
+Environment, on the
+other hand, is something
+
+00:16:39.950 --> 00:16:41.350
+that's very, very different.
+
+00:16:41.350 --> 00:16:44.310
+So with an environment,
+what we're talking about
+
+00:16:44.310 --> 00:16:48.150
+is some setting
+where the model has
+
+00:16:48.150 --> 00:16:50.270
+an action space
+where it can invoke
+
+00:16:50.270 --> 00:16:52.530
+like a number of commands.
+
+00:16:52.530 --> 00:16:55.390
+And then once you run
+it on the environment,
+
+00:16:55.390 --> 00:16:57.050
+it will return an observation.
+
+00:16:57.050 --> 00:16:59.710
+So based on what
+you just heard, you
+
+00:16:59.710 --> 00:17:02.370
+can imagine that there's
+a bit of a parallel here.
+
+00:17:02.370 --> 00:17:04.270
+A good way to get
+trajectories is
+
+00:17:04.270 --> 00:17:07.569
+to have models do tasks
+against environments.
+
+00:17:07.569 --> 00:17:10.430
+And I'm going to use
+the word "rollout" here,
+
+00:17:10.430 --> 00:17:12.930
+where the model performs
+a sequence of actions,
+
+00:17:12.930 --> 00:17:15.310
+tries to accomplish
+something in an environment.
+
+00:17:15.310 --> 00:17:18.790
+And then if you just log that
+trace, that's a trajectory.
+
+00:17:18.790 --> 00:17:19.349
+Cool.
+
+00:17:19.349 --> 00:17:19.950
+OK.
+
+00:17:19.950 --> 00:17:20.450
+All right.
+
+00:17:20.450 --> 00:17:23.188
+So this is what it
+looks like in practice.
+
+00:17:23.188 --> 00:17:24.730
+We'll go through
+this pretty quickly,
+
+00:17:24.730 --> 00:17:29.110
+but like a series of
+agent-tool invocations.
+
+00:17:29.110 --> 00:17:31.720
+Depending on your
+task, maybe sometimes
+
+00:17:31.720 --> 00:17:34.120
+you have some
+intermittent user queries
+
+00:17:34.120 --> 00:17:35.540
+that are woven into this.
+
+00:17:35.540 --> 00:17:39.440
+So if you use Codex
+or Claude Code or Muse
+
+00:17:39.440 --> 00:17:42.560
+code as a general
+model, the user
+
+00:17:42.560 --> 00:17:46.360
+asks for something, agent,
+action, observation, action,
+
+00:17:46.360 --> 00:17:48.640
+observation,
+action, observation.
+
+00:17:48.640 --> 00:17:50.080
+Agent says it's good.
+
+00:17:50.080 --> 00:17:52.073
+User might say something
+like, hey, actually,
+
+00:17:52.073 --> 00:17:53.740
+can you update the
+color of the website?
+
+00:17:53.740 --> 00:17:56.740
+And then you have that
+trajectory continue on.
+
+00:17:56.740 --> 00:17:57.240
+Cool.
+
+00:17:57.240 --> 00:18:00.740
+And then we won't go through
+this terribly in-depth.
+
+00:18:00.740 --> 00:18:04.280
+But if you can hearken back on
+your language model training
+
+00:18:04.280 --> 00:18:06.640
+experience, like
+typically, the way
+
+00:18:06.640 --> 00:18:09.360
+we train a model
+on a trajectory is
+
+00:18:09.360 --> 00:18:13.560
+to mask out the agent commands
+and then give it the agent-- no,
+
+00:18:13.560 --> 00:18:17.360
+the action observation sequence
+leading up to that next action,
+
+00:18:17.360 --> 00:18:21.040
+and have the model predict
+what the next action should be.
+
+00:18:21.040 --> 00:18:21.680
+Cool.
+
+00:18:21.680 --> 00:18:22.640
+OK.
+
+00:18:22.640 --> 00:18:28.640
+And then for post-training
+tasks/environments/sandbox/RL
+
+00:18:28.640 --> 00:18:29.700
+task--
+
+00:18:29.700 --> 00:18:32.890
+I'll use these terms
+interchangeably--
+
+00:18:32.890 --> 00:18:34.640
+there's a lot of ways
+to think about this.
+
+00:18:34.640 --> 00:18:36.320
+I think for our mental
+model right now,
+
+00:18:36.320 --> 00:18:38.800
+we can think of it generally
+as three big pieces.
+
+00:18:38.800 --> 00:18:40.820
+So you have a problem
+statement, which
+
+00:18:40.820 --> 00:18:43.240
+is the task, like if
+it's a web browsing task,
+
+00:18:43.240 --> 00:18:46.500
+like, hey, go on
+amazon.com and then
+
+00:18:46.500 --> 00:18:48.980
+purchase this particular item.
+
+00:18:48.980 --> 00:18:52.160
+And then the agent is going to
+be iterating against a browser.
+
+00:18:52.160 --> 00:18:54.520
+It's going to go to
+amazon.com, click this thing,
+
+00:18:54.520 --> 00:18:57.660
+go to the next page, look at
+that observation which is now
+
+00:18:57.660 --> 00:19:02.240
+a page, and then click whatever
+settings, click purchase, right?
+
+00:19:02.240 --> 00:19:04.460
+And so the environment
+is the setting
+
+00:19:04.460 --> 00:19:07.080
+in which all of those
+interactions are supported,
+
+00:19:07.080 --> 00:19:08.880
+and the model can
+accomplish that task.
+
+00:19:08.880 --> 00:19:12.300
+And then verification
+refers to this idea
+
+00:19:12.300 --> 00:19:15.640
+that once the model has
+accomplished this task,
+
+00:19:15.640 --> 00:19:17.220
+you need to grade its output.
+
+00:19:17.220 --> 00:19:21.260
+Did it actually buy the correct
+pair of shoes that you wanted?
+
+00:19:21.260 --> 00:19:24.140
+Or for a coding task,
+if it fixes a bug,
+
+00:19:24.140 --> 00:19:26.000
+did it actually
+address the bugs?
+
+00:19:26.000 --> 00:19:28.720
+And depending on the
+task, you can verify
+
+00:19:28.720 --> 00:19:31.320
+it many different ways, right?
+
+00:19:31.320 --> 00:19:34.960
+So we'll take a look at that
+in the next slide, which
+
+00:19:34.960 --> 00:19:38.120
+is like you can have these more
+deterministic things, which
+
+00:19:38.120 --> 00:19:39.620
+is like running a
+unit test, right?
+
+00:19:39.620 --> 00:19:45.260
+If your task is implement
+merge-sort as an algorithm,
+
+00:19:45.260 --> 00:19:49.000
+then you just run a bunch of
+unit tests with unsorted lists
+
+00:19:49.000 --> 00:19:52.200
+and check that what comes
+out of it is sorted.
+
+00:19:52.200 --> 00:19:54.780
+If you have something that's
+a little bit more high level,
+
+00:19:54.780 --> 00:20:00.240
+like for example, hey,
+there's a good evaluation
+
+00:20:00.240 --> 00:20:03.760
+from OpenAI called GDP eval.
+
+00:20:03.760 --> 00:20:05.760
+And that evaluation
+is all about doing
+
+00:20:05.760 --> 00:20:07.800
+economically valuable tasks.
+
+00:20:07.800 --> 00:20:10.020
+Well, depending on the
+task, in that case,
+
+00:20:10.020 --> 00:20:12.860
+there might not be a very
+deterministic answer.
+
+00:20:12.860 --> 00:20:15.000
+Maybe you want to make
+sure that the solution is
+
+00:20:15.000 --> 00:20:16.520
+formatted a current way--
+
+00:20:16.520 --> 00:20:18.840
+or formatted some specific way.
+
+00:20:18.840 --> 00:20:23.280
+Or that it surfaced this
+answer, but some set of answers
+
+00:20:23.280 --> 00:20:26.580
+all qualify as the
+correct answer.
+
+00:20:26.580 --> 00:20:29.360
+If you can't really capture
+things deterministically,
+
+00:20:29.360 --> 00:20:32.280
+then using language models
+as judges or rubrics,
+
+00:20:32.280 --> 00:20:33.900
+that could be quite helpful.
+
+00:20:33.900 --> 00:20:38.940
+And then let's just say you
+have a very open-ended dialogue
+
+00:20:38.940 --> 00:20:39.980
+question.
+
+00:20:39.980 --> 00:20:41.900
+There's not really
+a clear rubric
+
+00:20:41.900 --> 00:20:45.040
+that you can say is the
+definitively correct answer.
+
+00:20:45.040 --> 00:20:48.260
+But if you're able
+to A/B test things
+
+00:20:48.260 --> 00:20:52.860
+across a human population, you
+can have preference-based voting
+
+00:20:52.860 --> 00:20:54.640
+as a form of evaluation.
+
+00:20:54.640 --> 00:20:57.500
+So if folks know
+LMArena or Arena
+
+00:20:57.500 --> 00:21:02.740
+as a company, AlpacaEval,
+which came out of Stanford lab
+
+00:21:02.740 --> 00:21:05.380
+with Tatsu's Lab
+two years ago, this
+
+00:21:05.380 --> 00:21:10.300
+is all about like, given one
+question and two candidate
+
+00:21:10.300 --> 00:21:12.320
+answers, which
+one do you prefer?
+
+00:21:12.320 --> 00:21:15.520
+And there's no fixed
+rubric for that.
+
+00:21:15.520 --> 00:21:16.020
+Cool.
+
+00:21:16.020 --> 00:21:16.600
+OK.
+
+00:21:16.600 --> 00:21:20.260
+And so to summarize it a
+little bit, given the form
+
+00:21:20.260 --> 00:21:23.940
+factor of data, this is the
+way to generally think about
+
+00:21:23.940 --> 00:21:27.360
+how do we actually train a
+language model on these things.
+
+00:21:27.360 --> 00:21:29.520
+So we won't get into
+the nitty gritty of it
+
+00:21:29.520 --> 00:21:33.340
+because other classes do a
+good job of covering that.
+
+00:21:33.340 --> 00:21:36.020
+But as we talked
+about with SFT data,
+
+00:21:36.020 --> 00:21:39.420
+it's very sort of imitation
+learning or behavior cloning.
+
+00:21:39.420 --> 00:21:42.160
+Like if you have done some
+machine learning classes
+
+00:21:42.160 --> 00:21:44.280
+and you're familiar
+with this idea of,
+
+00:21:44.280 --> 00:21:48.320
+OK, you want one model to
+copy what exactly this data
+
+00:21:48.320 --> 00:21:52.320
+distribution is doing, that's
+a good way to think about SFT.
+
+00:21:52.320 --> 00:21:55.460
+With RL, you can almost
+think of it as a playground.
+
+00:21:55.460 --> 00:21:57.240
+There's no particular
+prescription
+
+00:21:57.240 --> 00:22:00.500
+to how you should go about
+accomplishing the task.
+
+00:22:00.500 --> 00:22:02.920
+You're much more graded
+on just your ability
+
+00:22:02.920 --> 00:22:06.640
+to accomplish the task in
+the first place, agnostic
+
+00:22:06.640 --> 00:22:08.760
+of the specific steps.
+
+00:22:08.760 --> 00:22:09.440
+Cool.
+
+00:22:09.440 --> 00:22:11.160
+OK.
+
+00:22:11.160 --> 00:22:12.760
+And then last but
+not least, before we
+
+00:22:12.760 --> 00:22:14.400
+move on to the data
+section, I think
+
+00:22:14.400 --> 00:22:16.400
+something that's
+helpful in terms
+
+00:22:16.400 --> 00:22:18.840
+of thinking about
+the scale of training
+
+00:22:18.840 --> 00:22:23.020
+is just to look at the number
+of tokens, environments
+
+00:22:23.020 --> 00:22:25.500
+that we allocate towards
+each training phase.
+
+00:22:28.060 --> 00:22:31.420
+There's, honestly,
+unfortunately not a lot of data
+
+00:22:31.420 --> 00:22:34.220
+points for this available in the
+open because a lot of these labs
+
+00:22:34.220 --> 00:22:36.280
+keep this information secret.
+
+00:22:36.280 --> 00:22:38.800
+But a couple of years
+ago with DeepSeek,
+
+00:22:38.800 --> 00:22:42.300
+when they released the V3 paper,
+they had some data points about
+
+00:22:42.300 --> 00:22:47.000
+the number of pre-training
+tokens, SFT examples,
+
+00:22:47.000 --> 00:22:49.000
+and then the number
+of-- so in this case,
+
+00:22:49.000 --> 00:22:53.848
+it's like 85k RL prompts,
+problem statements.
+
+00:22:53.848 --> 00:22:56.140
+But if you read the paper,
+you'll see it says somewhere
+
+00:22:56.140 --> 00:23:01.840
+that there's actually just like
+1.5k underlying environments.
+
+00:23:01.840 --> 00:23:04.760
+So what that speaks to is like
+for different environments,
+
+00:23:04.760 --> 00:23:08.500
+if it's like a GitHub repo,
+you could have multiple tasks
+
+00:23:08.500 --> 00:23:10.280
+that you ask a model
+to do in there.
+
+00:23:10.280 --> 00:23:13.580
+But yeah, just to give
+a sense of the scale,
+
+00:23:13.580 --> 00:23:15.980
+SFT and RL are
+certainly a bit lighter
+
+00:23:15.980 --> 00:23:18.900
+than pre-training in
+terms of total compute.
+
+00:23:18.900 --> 00:23:22.010
+But in terms of shaping the
+behavior of the final model,
+
+00:23:22.010 --> 00:23:25.670
+it has pretty,
+pretty huge impact.
+
+00:23:25.670 --> 00:23:26.870
+Cool.
+
+00:23:26.870 --> 00:23:27.590
+OK.
+
+00:23:27.590 --> 00:23:28.430
+All right.
+
+00:23:28.430 --> 00:23:29.490
+Any questions?
+
+00:23:29.490 --> 00:23:30.530
+Otherwise, I'll move on.
+
+00:23:30.530 --> 00:23:31.030
+Yes?
+
+00:23:31.030 --> 00:23:31.570
+Yeah.
+
+00:23:31.570 --> 00:23:34.480
+[INAUDIBLE]
+
+00:23:36.550 --> 00:23:37.970
+Oh, that's a great question.
+
+00:23:37.970 --> 00:23:39.470
+Yeah, we'll talk about
+this in the last section
+
+00:23:39.470 --> 00:23:40.490
+with what we're hacking.
+
+00:23:40.490 --> 00:23:42.430
+But one thing that
+you can imagine
+
+00:23:42.430 --> 00:23:45.550
+is like with
+reinforcement learning,
+
+00:23:45.550 --> 00:23:48.910
+there's this general concept
+called mode collapse, which
+
+00:23:48.910 --> 00:23:50.670
+is like if you--
+
+00:23:50.670 --> 00:23:54.250
+let's just say you had a
+model, and it was pretty great.
+
+00:23:54.250 --> 00:23:58.790
+But then you just SFT it
+purely on coding agent traces,
+
+00:23:58.790 --> 00:24:01.790
+and it's just going to
+learn basically really
+
+00:24:01.790 --> 00:24:04.810
+well how to do
+GitHub issue repair.
+
+00:24:04.810 --> 00:24:10.010
+If you do that too
+much, it could basically
+
+00:24:10.010 --> 00:24:13.850
+cause a regression in the other
+capabilities of the model.
+
+00:24:13.850 --> 00:24:18.350
+So basically just overfitting
+in classical ML terms.
+
+00:24:18.350 --> 00:24:19.180
+But yeah.
+
+00:24:19.180 --> 00:24:20.240
+Yeah, cool.
+
+00:24:20.240 --> 00:24:21.190
+Yes?
+
+00:24:21.190 --> 00:24:21.990
+Yeah.
+
+00:24:21.990 --> 00:24:26.730
+[INAUDIBLE] is very
+friendly to a [INAUDIBLE]
+
+00:24:26.730 --> 00:24:30.830
+because you need a lot of data,
+and they're expensive to train.
+
+00:24:30.830 --> 00:24:32.970
+So it's only harness maybe.
+
+00:24:32.970 --> 00:24:33.550
+Yeah.
+
+00:24:33.550 --> 00:24:34.130
+Yeah.
+
+00:24:34.130 --> 00:24:36.810
+No, that's a very
+fair read, I guess,
+
+00:24:36.810 --> 00:24:42.030
+with respect to the health
+of RL and SFT investigation.
+
+00:24:42.030 --> 00:24:44.850
+I think SFT has been
+a little bit easier
+
+00:24:44.850 --> 00:24:47.050
+to do just because it's
+more about playing traces
+
+00:24:47.050 --> 00:24:49.730
+like, yeah, RL takes
+quite a bit of compute.
+
+00:24:49.730 --> 00:24:52.770
+So I think in recent
+years, the research that
+
+00:24:52.770 --> 00:24:56.090
+has been coming out from this
+end and the academic setting
+
+00:24:56.090 --> 00:24:59.370
+has been more
+evaluations-focused and more
+
+00:24:59.370 --> 00:25:01.050
+harness-oriented.
+
+00:25:01.050 --> 00:25:03.470
+There are some teams that
+are able to do some RL,
+
+00:25:03.470 --> 00:25:04.930
+but like you said,
+it's definitely
+
+00:25:04.930 --> 00:25:06.770
+more resource-intensive.
+
+00:25:06.770 --> 00:25:08.670
+Yeah, for sure.
+
+00:25:08.670 --> 00:25:09.170
+Cool.
+
+00:25:09.170 --> 00:25:09.670
+Awesome.
+
+00:25:09.670 --> 00:25:10.810
+Great questions.
+
+00:25:10.810 --> 00:25:12.170
+OK, cool.
+
+00:25:12.170 --> 00:25:12.670
+All right.
+
+00:25:12.670 --> 00:25:14.310
+Let's talk about agent data now.
+
+00:25:14.310 --> 00:25:18.430
+So now that you hopefully
+have a general model
+
+00:25:18.430 --> 00:25:20.750
+of like, OK, trajectories
+and environments
+
+00:25:20.750 --> 00:25:23.990
+and conceptually
+what those look like,
+
+00:25:23.990 --> 00:25:25.310
+we'll now make this concrete.
+
+00:25:25.310 --> 00:25:27.550
+And we'll look at a lot
+of different strategies
+
+00:25:27.550 --> 00:25:29.250
+for collecting agent data.
+
+00:25:29.250 --> 00:25:33.770
+So we provide an outline
+of five general strategies.
+
+00:25:33.770 --> 00:25:36.450
+But I wouldn't overfit to
+thinking that like, oh,
+
+00:25:36.450 --> 00:25:37.610
+this is the end-all be-all.
+
+00:25:37.610 --> 00:25:39.470
+There are only
+these five buckets.
+
+00:25:39.470 --> 00:25:43.630
+It's more just a way to help
+us understand the relationships
+
+00:25:43.630 --> 00:25:45.510
+between all these methods.
+
+00:25:45.510 --> 00:25:47.070
+But I do think
+something generally
+
+00:25:47.070 --> 00:25:49.270
+very fun about the
+data domain is that you
+
+00:25:49.270 --> 00:25:52.070
+get to be very, very creative.
+
+00:25:52.070 --> 00:25:56.090
+And as we go through
+these papers,
+
+00:25:56.090 --> 00:25:58.970
+I think it would be really
+good to just, in your mind,
+
+00:25:58.970 --> 00:26:01.830
+consider, hey, what
+are the factors that
+
+00:26:01.830 --> 00:26:06.030
+affect how effective
+this curation method is
+
+00:26:06.030 --> 00:26:08.710
+beyond the quality
+of the environment?
+
+00:26:08.710 --> 00:26:11.910
+You can imagine, like the
+cost in terms of human labor,
+
+00:26:11.910 --> 00:26:14.030
+or in terms of if
+you're using a language
+
+00:26:14.030 --> 00:26:17.410
+model to supplement some part
+of the data creation, right?
+
+00:26:17.410 --> 00:26:20.370
+Or does this scale
+well with respect
+
+00:26:20.370 --> 00:26:24.050
+to different cost dimensions?
+
+00:26:24.050 --> 00:26:26.190
+With respect to quality,
+what does that mean?
+
+00:26:26.190 --> 00:26:28.150
+Like is the
+environment faithful?
+
+00:26:28.150 --> 00:26:30.290
+Is the verification
+going to be good?
+
+00:26:30.290 --> 00:26:32.680
+Is it just a bunch of
+high-level rubrics?
+
+00:26:32.680 --> 00:26:33.930
+Or are you writing unit tests?
+
+00:26:33.930 --> 00:26:35.670
+Are those unit
+tests comprehensive?
+
+00:26:35.670 --> 00:26:39.550
+So there's a lot of
+ways to think about it.
+
+00:26:39.550 --> 00:26:41.750
+And hopefully, this
+will be a fun exercise.
+
+00:26:41.750 --> 00:26:42.410
+But all right.
+
+00:26:42.410 --> 00:26:44.350
+OK, a little bit behind.
+
+00:26:44.350 --> 00:26:46.550
+So I'll speed run a
+little bit through this.
+
+00:26:46.550 --> 00:26:49.750
+But again, please feel free
+to stop with questions.
+
+00:26:49.750 --> 00:26:52.290
+So human demonstrations.
+
+00:26:52.290 --> 00:26:55.230
+First and foremost,
+people do the task,
+
+00:26:55.230 --> 00:26:59.130
+and then usually what happens
+is you have some sort of logging
+
+00:26:59.130 --> 00:27:00.910
+or recording that's happening.
+
+00:27:00.910 --> 00:27:05.570
+That is then recording
+those steps as a trajectory.
+
+00:27:05.570 --> 00:27:08.870
+And so generally the paradigm
+that you'll see there,
+
+00:27:08.870 --> 00:27:11.450
+and then the next two
+examples we'll look at,
+
+00:27:11.450 --> 00:27:15.150
+are generally focused on web
+agents and Computer Use Agents,
+
+00:27:15.150 --> 00:27:18.550
+or CUA as an abbreviation.
+
+00:27:18.550 --> 00:27:24.590
+Usually, what you do is you give
+someone solicited from Amazon
+
+00:27:24.590 --> 00:27:25.870
+Mechanical Turk or--
+
+00:27:25.870 --> 00:27:30.230
+I mean, Mercor's business of
+having human annotators who
+
+00:27:30.230 --> 00:27:33.310
+are given the task, they're
+given an environment--
+
+00:27:33.310 --> 00:27:34.990
+maybe it's basically
+just directly
+
+00:27:34.990 --> 00:27:37.890
+their desktop-- they
+actually execute the task,
+
+00:27:37.890 --> 00:27:41.283
+and all of that
+procedure is logged.
+
+00:27:41.283 --> 00:27:42.950
+And that eventually
+becomes a trajectory
+
+00:27:42.950 --> 00:27:45.750
+that you can train the model on.
+
+00:27:45.750 --> 00:27:46.550
+Cool.
+
+00:27:46.550 --> 00:27:51.710
+So Mind2Web is a paper that
+explored this very, very
+
+00:27:51.710 --> 00:27:54.690
+early on for web agents.
+
+00:27:54.690 --> 00:28:01.710
+So leading up to more
+modern web agent work,
+
+00:28:01.710 --> 00:28:04.410
+you had a lot more
+simple environments.
+
+00:28:04.410 --> 00:28:09.810
+These were papers like mini
+World of Bits or WOB web shop.
+
+00:28:09.810 --> 00:28:14.000
+And so most web agent
+research was characterized
+
+00:28:14.000 --> 00:28:16.960
+as having simpler
+toy environments that
+
+00:28:16.960 --> 00:28:18.500
+weren't very high fidelity.
+
+00:28:18.500 --> 00:28:21.140
+Maybe there's an
+Amazon simulator,
+
+00:28:21.140 --> 00:28:22.980
+but it's like missing
+all of the graphics,
+
+00:28:22.980 --> 00:28:25.400
+and it's just like an
+orange bar at the top
+
+00:28:25.400 --> 00:28:26.620
+and a couple products, right?
+
+00:28:26.620 --> 00:28:30.600
+So a big leap was then
+made around this time
+
+00:28:30.600 --> 00:28:34.660
+where right around when
+ChatGPT came out of like, OK,
+
+00:28:34.660 --> 00:28:38.480
+can we actually get agents to
+do tasks on real world websites
+
+00:28:38.480 --> 00:28:41.040
+and not these kind of
+simulated settings?
+
+00:28:41.040 --> 00:28:44.160
+So the way they went about
+this is you literally just take
+
+00:28:44.160 --> 00:28:45.820
+a look at a bunch of websites--
+
+00:28:45.820 --> 00:28:50.560
+I don't know, united.com or
+the DMV or Yelp, Twitter.
+
+00:28:50.560 --> 00:28:53.680
+And you're pretty
+easily at that point--
+
+00:28:53.680 --> 00:28:58.960
+think this is like
+ChatGPT, like 3.5 Turbo--
+
+00:28:58.960 --> 00:29:02.000
+given a website, the model
+is able to synthesize
+
+00:29:02.000 --> 00:29:03.980
+some meaningful set of tasks.
+
+00:29:03.980 --> 00:29:06.360
+The model's not good enough
+to complete those tasks.
+
+00:29:06.360 --> 00:29:08.360
+And then that's where the
+bridge happens, right?
+
+00:29:08.360 --> 00:29:09.560
+So you have a model.
+
+00:29:09.560 --> 00:29:12.640
+You can point it out a
+website and say like, hey,
+
+00:29:12.640 --> 00:29:15.100
+come up with a bunch of tasks
+that you could reasonably
+
+00:29:15.100 --> 00:29:17.420
+try to achieve in this setting.
+
+00:29:17.420 --> 00:29:20.220
+And by doing this,
+the folks were
+
+00:29:20.220 --> 00:29:22.940
+able to come up
+with a big taxonomy.
+
+00:29:22.940 --> 00:29:26.900
+Generally, there's
+the larger domains,
+
+00:29:26.900 --> 00:29:30.360
+and each of the subdomains just
+points to different things.
+
+00:29:30.360 --> 00:29:33.780
+Airlines would be like
+deltasouthwest.com,
+
+00:29:33.780 --> 00:29:37.240
+book a flight, cancel a
+flight, change my seating,
+
+00:29:37.240 --> 00:29:38.280
+stuff like that.
+
+00:29:38.280 --> 00:29:43.280
+And then you simply
+literally ask a person, like,
+
+00:29:43.280 --> 00:29:47.180
+given this task on this website,
+actually carry it out, right?
+
+00:29:47.180 --> 00:29:49.620
+And so for some of
+these things, if you
+
+00:29:49.620 --> 00:29:52.740
+want to look into the paper of
+how they deal with things that
+
+00:29:52.740 --> 00:29:55.000
+require purchasing and
+those finer grained details,
+
+00:29:55.000 --> 00:29:56.380
+they're all available.
+
+00:29:56.380 --> 00:29:59.020
+But the main interesting
+thing to take away here
+
+00:29:59.020 --> 00:30:01.480
+is that then from
+these trajectories--
+
+00:30:01.480 --> 00:30:07.060
+like mechanically, the user
+clicks a button on the web page.
+
+00:30:07.060 --> 00:30:10.040
+The way you can
+log this properly
+
+00:30:10.040 --> 00:30:12.406
+is by looking at the
+HTML of the page.
+
+00:30:12.406 --> 00:30:14.620
+You know exactly
+what they clicked,
+
+00:30:14.620 --> 00:30:17.680
+and then the observation is
+basically like the new page
+
+00:30:17.680 --> 00:30:19.560
+that it lands on.
+
+00:30:19.560 --> 00:30:22.560
+And so that becomes the
+action-observation pair.
+
+00:30:22.560 --> 00:30:25.720
+And you can map a lot
+of these button clicks
+
+00:30:25.720 --> 00:30:31.440
+to a finite action space
+of like search box.
+
+00:30:31.440 --> 00:30:35.880
+You can generally think of
+this as like the general HTML
+
+00:30:35.880 --> 00:30:40.760
+element that's being picked,
+like a button tag or div
+
+00:30:40.760 --> 00:30:43.540
+tag or text box tag or
+something like that.
+
+00:30:43.540 --> 00:30:45.800
+And then what follows
+is like an action
+
+00:30:45.800 --> 00:30:47.180
+that you want to do in it.
+
+00:30:47.180 --> 00:30:50.440
+So do you want to click
+the Search button?
+
+00:30:50.440 --> 00:30:54.280
+Do you want to fill out
+this particular text box?
+
+00:30:54.280 --> 00:30:57.260
+I'm assuming this is probably
+some zip code, stuff like that.
+
+00:30:57.260 --> 00:30:58.940
+So you take the
+human trajectory,
+
+00:30:58.940 --> 00:31:00.520
+you can map it to this.
+
+00:31:00.520 --> 00:31:08.080
+Then they did this for 2,350
+tasks, 137 sites, very,
+
+00:31:08.080 --> 00:31:09.260
+very expansive.
+
+00:31:09.260 --> 00:31:10.940
+And then what they
+ended up doing
+
+00:31:10.940 --> 00:31:13.300
+was like training
+a model on this,
+
+00:31:13.300 --> 00:31:15.700
+SFTing on all of
+these trajectories,
+
+00:31:15.700 --> 00:31:20.560
+and showing that it improves on
+some web benchmarks at the time.
+
+00:31:20.560 --> 00:31:24.260
+So we're talking about things
+like WebArena or web shop.
+
+00:31:24.260 --> 00:31:28.280
+We'll do an evaluations
+deep dive into lectures.
+
+00:31:28.280 --> 00:31:28.780
+Yes?
+
+00:31:28.780 --> 00:31:30.174
+Yeah.
+
+00:31:30.174 --> 00:31:31.476
+[INAUDIBLE]
+
+00:31:31.476 --> 00:31:35.340
+I'm not sure, but what exactly
+do you [INAUDIBLE] or do you
+
+00:31:35.340 --> 00:31:37.220
+store interactions
+with the [? DOM? ?]
+
+00:31:37.220 --> 00:31:39.560
+Do you take screenshots?
+
+00:31:39.560 --> 00:31:41.480
+Do you track how
+the mouse moves?
+
+00:31:41.480 --> 00:31:42.740
+Like what--
+
+00:31:42.740 --> 00:31:45.180
+Yeah, that's an
+excellent question.
+
+00:31:45.180 --> 00:31:48.520
+All of those, I think, are
+really, really good choices.
+
+00:31:48.520 --> 00:31:50.980
+So I guess the way
+to potentially think
+
+00:31:50.980 --> 00:31:53.940
+about the spectrum of what
+you log in the observation
+
+00:31:53.940 --> 00:31:56.500
+is that you want high
+fidelity, and you
+
+00:31:56.500 --> 00:32:00.220
+want it to be very faithful to
+the original setting in which
+
+00:32:00.220 --> 00:32:01.940
+the task was carried out.
+
+00:32:01.940 --> 00:32:02.960
+But what would that be?
+
+00:32:02.960 --> 00:32:05.900
+Maybe that would be like a VM
+snapshot or something like that,
+
+00:32:05.900 --> 00:32:06.400
+right?
+
+00:32:06.400 --> 00:32:09.600
+Or you can just snapshot
+the whole computer
+
+00:32:09.600 --> 00:32:11.460
+at a particular moment in time.
+
+00:32:11.460 --> 00:32:13.740
+The storage for that
+would be tremendous.
+
+00:32:13.740 --> 00:32:16.160
+You're talking
+gigabytes at least.
+
+00:32:16.160 --> 00:32:19.580
+So the problem with high
+fidelity is then heavy.
+
+00:32:19.580 --> 00:32:23.100
+It's not very portable, and it's
+potentially not very replayable.
+
+00:32:23.100 --> 00:32:24.820
+On the other end
+of the spectrum,
+
+00:32:24.820 --> 00:32:26.100
+you can go super lightweight.
+
+00:32:26.100 --> 00:32:28.420
+So I would say for early
+research like this,
+
+00:32:28.420 --> 00:32:30.340
+people were on the lighter side.
+
+00:32:30.340 --> 00:32:33.180
+We're not going to do
+screenshots of the website.
+
+00:32:33.180 --> 00:32:35.340
+We're not going to do
+anything too complicated.
+
+00:32:35.340 --> 00:32:37.080
+We're just going to
+record, I don't know,
+
+00:32:37.080 --> 00:32:39.100
+the HTML or something like that.
+
+00:32:39.100 --> 00:32:42.640
+And so instead of a
+series of screenshots
+
+00:32:42.640 --> 00:32:45.920
+of the web page transitioning
+from the homepage
+
+00:32:45.920 --> 00:32:48.640
+to the purchase page to
+the confirmation page,
+
+00:32:48.640 --> 00:32:52.220
+you just download the HTML
+at each of those pages.
+
+00:32:52.220 --> 00:32:54.800
+And then to some extent,
+depending on the kind of agent
+
+00:32:54.800 --> 00:32:56.400
+you're trying to
+train, you could even
+
+00:32:56.400 --> 00:32:59.028
+make an argument of like
+throwing all of that away,
+
+00:32:59.028 --> 00:33:01.320
+because maybe what you care
+about at the end of the day
+
+00:33:01.320 --> 00:33:03.280
+is simply like the
+transition, right?
+
+00:33:03.280 --> 00:33:05.690
+So if I'm clicking a
+button, why does it
+
+00:33:05.690 --> 00:33:08.810
+matter for me to keep the
+HTML of an advertisement
+
+00:33:08.810 --> 00:33:09.590
+on the bottom?
+
+00:33:09.590 --> 00:33:12.490
+So I think you point out a
+really excellent question,
+
+00:33:12.490 --> 00:33:15.610
+and I think a good way to
+think about it is screenshots
+
+00:33:15.610 --> 00:33:19.950
+of the original website, VMs,
+like the accessibility tree
+
+00:33:19.950 --> 00:33:22.690
+when you do Inspect
+Element of the HTML.
+
+00:33:22.690 --> 00:33:25.190
+These are all viable
+representations,
+
+00:33:25.190 --> 00:33:27.650
+but it really depends on what
+you want the agent to do.
+
+00:33:27.650 --> 00:33:29.170
+Yeah, cool.
+
+00:33:29.170 --> 00:33:33.490
+So as a very nice
+segue then, we'll
+
+00:33:33.490 --> 00:33:35.190
+look at a bunch of
+different strategies.
+
+00:33:35.190 --> 00:33:37.800
+So we'll see a lot of web
+and cool stuff come up again.
+
+00:33:37.800 --> 00:33:40.890
+Right, so with
+before, what happened
+
+00:33:40.890 --> 00:33:48.430
+was that the user was
+carrying out the task,
+
+00:33:48.430 --> 00:33:51.570
+but then what gets saved
+is just the trajectory.
+
+00:33:51.570 --> 00:33:54.370
+And OpenCUA, what
+they do is they decide
+
+00:33:54.370 --> 00:33:55.950
+to just record the whole thing.
+
+00:33:55.950 --> 00:33:59.650
+So this is a much
+higher fidelity version
+
+00:33:59.650 --> 00:34:02.530
+of doing computer-use
+training data.
+
+00:34:02.530 --> 00:34:04.830
+So in this case,
+they actually create
+
+00:34:04.830 --> 00:34:07.430
+this thing called
+AgentNetTool, and it runs
+
+00:34:07.430 --> 00:34:09.510
+on the annotator's computers.
+
+00:34:09.510 --> 00:34:13.110
+And so beyond just
+like, oh, the browser
+
+00:34:13.110 --> 00:34:15.030
+clicks, now what
+you're able to do
+
+00:34:15.030 --> 00:34:19.190
+with this is you can
+technically capture tasks that
+
+00:34:19.190 --> 00:34:24.290
+go beyond the web browser
+and involve taking a file,
+
+00:34:24.290 --> 00:34:27.310
+uploading it to
+your browser, having
+
+00:34:27.310 --> 00:34:31.510
+ChatGPT generate an image,
+download the PNG, put it
+
+00:34:31.510 --> 00:34:32.550
+in Figma.
+
+00:34:32.550 --> 00:34:35.790
+And so you can imagine
+for a setting like that,
+
+00:34:35.790 --> 00:34:39.270
+if you tried to apply
+the previous methods
+
+00:34:39.270 --> 00:34:42.972
+to a computer-use agent setting,
+that would be really, really
+
+00:34:42.972 --> 00:34:45.389
+tricky because you have a bunch
+of different applications,
+
+00:34:45.389 --> 00:34:45.889
+right?
+
+00:34:45.889 --> 00:34:49.989
+So with here, by just having
+the observation space now
+
+00:34:49.989 --> 00:34:53.670
+be the recording of just
+the person's screen,
+
+00:34:53.670 --> 00:34:56.389
+you're able to expand
+the scope of tasks
+
+00:34:56.389 --> 00:34:58.790
+that you can reasonably
+trace and then
+
+00:34:58.790 --> 00:35:01.490
+have the model be trained on.
+
+00:35:01.490 --> 00:35:02.330
+Cool.
+
+00:35:02.330 --> 00:35:03.010
+OK.
+
+00:35:03.010 --> 00:35:05.870
+And then again, similar to
+before to hammer it home,
+
+00:35:05.870 --> 00:35:09.730
+a lot of this early work that
+we still even do 'til today
+
+00:35:09.730 --> 00:35:13.610
+is that there is fundamentally
+this thing that you
+
+00:35:13.610 --> 00:35:17.490
+have to overcome, which is
+that when a human carries out
+
+00:35:17.490 --> 00:35:21.930
+the task on a desktop,
+the action space for what
+
+00:35:21.930 --> 00:35:26.022
+the human is operating over
+can be very, very granular.
+
+00:35:26.022 --> 00:35:28.230
+Like when you look at the
+trace of what a human does,
+
+00:35:28.230 --> 00:35:30.250
+we're like typing
+keyboard things
+
+00:35:30.250 --> 00:35:32.830
+and we're like moving the
+mouse and stuff like that,
+
+00:35:32.830 --> 00:35:35.570
+this is not a very
+friendly interface
+
+00:35:35.570 --> 00:35:38.510
+for a model to generate
+letter by letter, right?
+
+00:35:38.510 --> 00:35:43.650
+So one of the
+constant challenges
+
+00:35:43.650 --> 00:35:45.810
+that these papers
+will overcome is
+
+00:35:45.810 --> 00:35:50.130
+to take a trajectory
+that's recorded and map it
+
+00:35:50.130 --> 00:35:52.027
+to some action space.
+
+00:35:52.027 --> 00:35:53.610
+And typically, the
+way you go about it
+
+00:35:53.610 --> 00:35:57.250
+is you define some harness,
+like some computer-use agent
+
+00:35:57.250 --> 00:36:00.790
+harness or some web harness,
+you take the trajectory,
+
+00:36:00.790 --> 00:36:04.990
+and you can synthesize like,
+OK, based on these, keyboard
+
+00:36:04.990 --> 00:36:08.330
+clicks and mouse clicks, this
+is the action that is going on.
+
+00:36:08.330 --> 00:36:10.710
+And you have to
+do that inference,
+
+00:36:10.710 --> 00:36:13.070
+you end up with a nice
+set of trajectories
+
+00:36:13.070 --> 00:36:14.910
+you can then train on.
+
+00:36:14.910 --> 00:36:15.830
+Cool.
+
+00:36:15.830 --> 00:36:17.550
+OK.
+
+00:36:17.550 --> 00:36:21.122
+So just as, again,
+revisiting, we quickly
+
+00:36:21.122 --> 00:36:22.830
+talked about these
+two methods, like what
+
+00:36:22.830 --> 00:36:23.955
+are the differences, right?
+
+00:36:23.955 --> 00:36:28.630
+So in both of them, you have
+some sort of recording tool.
+
+00:36:28.630 --> 00:36:30.510
+The main distinction
+is for the first one,
+
+00:36:30.510 --> 00:36:33.270
+it's specific to the browser.
+
+00:36:33.270 --> 00:36:35.070
+On the other one,
+someone's literally
+
+00:36:35.070 --> 00:36:37.890
+downloading a Mac or
+a Windows application,
+
+00:36:37.890 --> 00:36:41.750
+and it is like logging exactly
+what's happening on the screen,
+
+00:36:41.750 --> 00:36:42.310
+right?
+
+00:36:42.310 --> 00:36:45.008
+Now by virtue of the
+logging mechanism being
+
+00:36:45.008 --> 00:36:46.550
+kind of different,
+you can then focus
+
+00:36:46.550 --> 00:36:48.310
+on different kinds
+of tasks-- web tasks
+
+00:36:48.310 --> 00:36:50.150
+for computer-use tasks.
+
+00:36:50.150 --> 00:36:53.550
+And with that, the action
+space and observation space
+
+00:36:53.550 --> 00:36:56.150
+that you're targeting and
+training your agent on then
+
+00:36:56.150 --> 00:36:57.930
+look kind of different.
+
+00:36:57.930 --> 00:37:01.850
+And then another thing to keep
+in mind is just the scale.
+
+00:37:01.850 --> 00:37:09.530
+So in 2023, 2,350
+tasks/trajectories was a ton
+
+00:37:09.530 --> 00:37:10.850
+of data.
+
+00:37:10.850 --> 00:37:13.050
+These days, I think
+that number is easily
+
+00:37:13.050 --> 00:37:16.870
+dwarfed by the post-training
+scale that folks are doing now.
+
+00:37:16.870 --> 00:37:17.770
+So, cool.
+
+00:37:17.770 --> 00:37:18.370
+OK.
+
+00:37:18.370 --> 00:37:21.290
+And then moving on.
+
+00:37:21.290 --> 00:37:22.590
+So another set.
+
+00:37:22.590 --> 00:37:27.230
+So we talked about having humans
+annotate and carry out things.
+
+00:37:27.230 --> 00:37:29.810
+As you might imagine, this
+is pretty expensive, right?
+
+00:37:29.810 --> 00:37:32.650
+You need to pay
+people, people need
+
+00:37:32.650 --> 00:37:35.670
+to understand the instruction
+and do a good job,
+
+00:37:35.670 --> 00:37:37.490
+and you need to quality filter.
+
+00:37:37.490 --> 00:37:40.030
+This is quite a bit
+of overhead, right?
+
+00:37:40.030 --> 00:37:42.690
+So that very, very
+easily motivates like,
+
+00:37:42.690 --> 00:37:45.770
+can we potentially source
+environments and trajectories
+
+00:37:45.770 --> 00:37:48.350
+from things that are just
+already available online?
+
+00:37:48.350 --> 00:37:50.390
+And we'll go through a
+couple of examples here.
+
+00:37:50.390 --> 00:37:54.090
+But just as a general
+way to think about it,
+
+00:37:54.090 --> 00:37:57.140
+the web has a lot of
+different artifacts.
+
+00:37:57.140 --> 00:38:01.140
+So you can think like GitHub
+repository is one of them.
+
+00:38:01.140 --> 00:38:05.140
+Tutorials like Wikihow is
+like another version of this.
+
+00:38:05.140 --> 00:38:07.140
+Videos like on
+YouTube or something
+
+00:38:07.140 --> 00:38:12.380
+are also some form of raw data.
+
+00:38:12.380 --> 00:38:15.020
+But the general
+idea of these works
+
+00:38:15.020 --> 00:38:17.760
+is how do you operationalize
+these artifacts, right?
+
+00:38:17.760 --> 00:38:19.920
+If you pre-train
+across a tutorial,
+
+00:38:19.920 --> 00:38:21.740
+you'll have memorized
+the tutorial.
+
+00:38:21.740 --> 00:38:24.940
+This is more about, can
+we actually operationalize
+
+00:38:24.940 --> 00:38:27.260
+the tutorial as a trajectory
+that's like played out
+
+00:38:27.260 --> 00:38:28.900
+against a real website?
+
+00:38:28.900 --> 00:38:32.660
+Or can we have an environment
+where the model is actually
+
+00:38:32.660 --> 00:38:37.180
+able to actually try to fix
+the GitHub issue as opposed
+
+00:38:37.180 --> 00:38:38.900
+to just reading about it?
+
+00:38:38.900 --> 00:38:40.520
+And so there's a
+couple of steps here.
+
+00:38:40.520 --> 00:38:43.140
+But generally, what comes out
+is a trajectory and sometimes
+
+00:38:43.140 --> 00:38:44.700
+an observation.
+
+00:38:44.700 --> 00:38:45.300
+Cool.
+
+00:38:45.300 --> 00:38:48.720
+So at this point, you might have
+already covered a SWE-bench.
+
+00:38:48.720 --> 00:38:51.740
+But just as a very
+quick rehash, this
+
+00:38:51.740 --> 00:38:56.560
+was one of the most early
+on coding benchmarks
+
+00:38:56.560 --> 00:39:00.880
+that transitioned into more
+real-world software engineering.
+
+00:39:00.880 --> 00:39:05.600
+So the premise of this work
+was I give the model a task
+
+00:39:05.600 --> 00:39:08.160
+environment like, in this case,
+a post-training environment
+
+00:39:08.160 --> 00:39:10.840
+where I give it the
+GitHub repo and I give it
+
+00:39:10.840 --> 00:39:13.040
+like a particular issue,
+and I ask the model,
+
+00:39:13.040 --> 00:39:15.660
+can you resolve this
+issue in the code base?
+
+00:39:15.660 --> 00:39:18.640
+This is hopefully
+familiar stuff.
+
+00:39:18.640 --> 00:39:21.420
+This work was initially
+released as a benchmark.
+
+00:39:21.420 --> 00:39:24.080
+Very, very soon
+after, a lot of teams
+
+00:39:24.080 --> 00:39:25.720
+started to think
+about, well, how
+
+00:39:25.720 --> 00:39:29.760
+do you automate the creation
+of SWE-bench tasks at scale?
+
+00:39:29.760 --> 00:39:32.640
+So as this diagram is
+already alluding to,
+
+00:39:32.640 --> 00:39:35.680
+you can imagine that a way
+to simply scale this up
+
+00:39:35.680 --> 00:39:37.420
+is you take a lot of repos.
+
+00:39:37.420 --> 00:39:39.320
+You can write pretty
+deterministic scripts
+
+00:39:39.320 --> 00:39:43.140
+to crawl GitHub PRs,
+crawl GitHub issues,
+
+00:39:43.140 --> 00:39:46.680
+figure out which issues
+are related to which PRs,
+
+00:39:46.680 --> 00:39:50.360
+and then create the environments
+around those PRs, right?
+
+00:39:50.360 --> 00:39:53.660
+So if a PR fixed the
+issue, then give the model
+
+00:39:53.660 --> 00:39:57.500
+the code base that came before
+that PR which had that bug,
+
+00:39:57.500 --> 00:40:00.020
+and then verify that
+when you apply the PR,
+
+00:40:00.020 --> 00:40:01.760
+it passes all of
+the tests, right?
+
+00:40:01.760 --> 00:40:04.940
+So these are all pretty
+mechanical steps.
+
+00:40:04.940 --> 00:40:06.900
+You can just do this at scale.
+
+00:40:06.900 --> 00:40:08.820
+So SWE-bench, the
+original benchmark,
+
+00:40:08.820 --> 00:40:12.020
+had 2,294 task instances.
+
+00:40:12.020 --> 00:40:17.340
+The SWE-rebench paper from a
+bunch of folks at Nebius scaled
+
+00:40:17.340 --> 00:40:20.580
+this up to 20,000 tasks.
+
+00:40:20.580 --> 00:40:23.900
+And so general things that
+you then pay attention
+
+00:40:23.900 --> 00:40:26.420
+to when you do these
+things at scale
+
+00:40:26.420 --> 00:40:28.980
+is you potentially have to
+have a lot of quality control
+
+00:40:28.980 --> 00:40:30.740
+around the pipeline.
+
+00:40:30.740 --> 00:40:34.200
+Like, are these actually
+GitHub repos that are used?
+
+00:40:34.200 --> 00:40:37.060
+Do you want to filter by the
+number of stars that the GitHub
+
+00:40:37.060 --> 00:40:40.940
+repo has, the number of issues
+it has, the number of PRs?
+
+00:40:40.940 --> 00:40:43.267
+Why is one heuristic
+better than the other one?
+
+00:40:43.267 --> 00:40:44.600
+What do you actually care about?
+
+00:40:44.600 --> 00:40:48.180
+That's like the top
+level of the filter.
+
+00:40:48.180 --> 00:40:51.400
+Then when you
+actually take the PR
+
+00:40:51.400 --> 00:40:53.700
+and you want to install
+the code base-- sometimes,
+
+00:40:53.700 --> 00:40:56.720
+if you're trying to install
+a code base from 2019
+
+00:40:56.720 --> 00:40:59.490
+and 2026, that might
+not work properly,
+
+00:40:59.490 --> 00:41:01.490
+and there's some backwards
+compatibility issues,
+
+00:41:01.490 --> 00:41:03.680
+right-- how do you
+deal with a situation
+
+00:41:03.680 --> 00:41:06.680
+where the code base and the
+environment you're installing
+
+00:41:06.680 --> 00:41:09.880
+is just no longer works, and
+that whole toolchain behind it
+
+00:41:09.880 --> 00:41:11.200
+is dead?
+
+00:41:11.200 --> 00:41:14.640
+And after you do that, on
+top of that, at the end,
+
+00:41:14.640 --> 00:41:18.240
+you can source these unit
+tests from the original PR.
+
+00:41:18.240 --> 00:41:20.940
+But if the PR doesn't
+have unit tests,
+
+00:41:20.940 --> 00:41:23.560
+do you want to add
+tests of your own?
+
+00:41:23.560 --> 00:41:26.080
+If there are tests,
+how do you make sure
+
+00:41:26.080 --> 00:41:29.560
+that the problem statement and
+the unit tests are aligned?
+
+00:41:29.560 --> 00:41:31.760
+So this is a great
+paper that explores some
+
+00:41:31.760 --> 00:41:33.400
+of those initial questions.
+
+00:41:33.400 --> 00:41:35.200
+But the point of
+raising those questions
+
+00:41:35.200 --> 00:41:39.400
+is then when you scale a
+lot of these benchmarks
+
+00:41:39.400 --> 00:41:42.960
+into full-fledged
+task pipelines,
+
+00:41:42.960 --> 00:41:45.320
+it's very interesting to
+think about what makes
+
+00:41:45.320 --> 00:41:46.940
+a task high quality at scale.
+
+00:41:46.940 --> 00:41:49.060
+And those questions
+emerge very quickly.
+
+00:41:49.060 --> 00:41:50.180
+Cool.
+
+00:41:50.180 --> 00:41:50.980
+OK.
+
+00:41:50.980 --> 00:41:55.540
+And then similarly, now
+instead of human annotation--
+
+00:41:55.540 --> 00:41:57.820
+because you can
+imagine, basically,
+
+00:41:57.820 --> 00:42:00.860
+the role of the human annotator
+for a lot of these web and CUA
+
+00:42:00.860 --> 00:42:06.620
+tasks was to carry out the
+task and to actually do
+
+00:42:06.620 --> 00:42:10.580
+the actions that would be
+required to accomplish the task.
+
+00:42:10.580 --> 00:42:15.180
+The nice thing is that wikiHow--
+so this paper called AgentTrek,
+
+00:42:15.180 --> 00:42:19.900
+they had this general premise
+that wikiHow and tutorials
+
+00:42:19.900 --> 00:42:23.080
+online are effectively
+already in action space,
+
+00:42:23.080 --> 00:42:25.220
+like a step-by-step
+series of actions
+
+00:42:25.220 --> 00:42:27.020
+that are readily available.
+
+00:42:27.020 --> 00:42:30.260
+The main issue is that they're
+represented as tutorials
+
+00:42:30.260 --> 00:42:32.620
+and there's no environment
+or we haven't actually
+
+00:42:32.620 --> 00:42:34.600
+played out the tutorial, right?
+
+00:42:34.600 --> 00:42:37.340
+So from the diagram
+here, what they
+
+00:42:37.340 --> 00:42:40.720
+did is they took a snapshot
+of the internet-- basically,
+
+00:42:40.720 --> 00:42:43.700
+it just means a web corpus like
+crumb and crawl or something
+
+00:42:43.700 --> 00:42:47.360
+like that-- and using some
+pretty basic search heuristics,
+
+00:42:47.360 --> 00:42:50.070
+you can identify all
+of the tutorials that
+
+00:42:50.070 --> 00:42:51.790
+are crawled from the web.
+
+00:42:51.790 --> 00:42:55.010
+So once you tidy things up,
+you get this nice thing.
+
+00:42:55.010 --> 00:42:57.050
+Like you go on wikiHow
+and it says like,
+
+00:42:57.050 --> 00:43:02.830
+oh, I don't know, how
+to play the piano, or--
+
+00:43:02.830 --> 00:43:04.710
+OK, that's kind
+of a bad example--
+
+00:43:04.710 --> 00:43:07.350
+how to schedule a
+Google Calendar event
+
+00:43:07.350 --> 00:43:08.750
+or something like that.
+
+00:43:08.750 --> 00:43:10.690
+And then the task
+is listed there.
+
+00:43:10.690 --> 00:43:14.790
+You have some prereqs that
+indicate, OK, what environment--
+
+00:43:14.790 --> 00:43:16.230
+like effectively,
+it's telling you
+
+00:43:16.230 --> 00:43:18.170
+what is the environment
+you need to support.
+
+00:43:18.170 --> 00:43:19.545
+You need to have
+a Google account
+
+00:43:19.545 --> 00:43:21.270
+with a logged in
+calendar, and maybe it
+
+00:43:21.270 --> 00:43:22.975
+has these particular
+constraints.
+
+00:43:22.975 --> 00:43:24.850
+And then you would follow
+these steps, right?
+
+00:43:24.850 --> 00:43:29.210
+So now that you have the
+action, just operationalize it.
+
+00:43:29.210 --> 00:43:32.470
+What they do is they
+take these tutorials
+
+00:43:32.470 --> 00:43:34.630
+and then they take
+a language model
+
+00:43:34.630 --> 00:43:37.630
+and they basically
+give it, the website,
+
+00:43:37.630 --> 00:43:40.070
+the setup that we had before.
+
+00:43:40.070 --> 00:43:42.870
+And the language model,
+by reading the tutorial,
+
+00:43:42.870 --> 00:43:45.390
+is simply just doing the
+mapping of the tutorial
+
+00:43:45.390 --> 00:43:48.010
+says to do this in
+terms of the steps
+
+00:43:48.010 --> 00:43:50.690
+for buying a flight
+on Delta, and I'm just
+
+00:43:50.690 --> 00:43:53.470
+going to now follow it
+and click this button.
+
+00:43:53.470 --> 00:43:55.410
+So the tutorials are
+effectively proxying
+
+00:43:55.410 --> 00:43:58.130
+what the human would do, right?
+
+00:43:58.130 --> 00:44:00.290
+I think it's quite clever.
+
+00:44:00.290 --> 00:44:03.810
+With this, now you've
+replaced human labor
+
+00:44:03.810 --> 00:44:05.080
+with language model compute.
+
+00:44:05.080 --> 00:44:09.930
+Right now, you're spending money
+on inference calls to ChatGPT
+
+00:44:09.930 --> 00:44:13.570
+or Claude or something like that
+to create those actions, come up
+
+00:44:13.570 --> 00:44:15.290
+with those thoughts,
+and then you
+
+00:44:15.290 --> 00:44:18.810
+create a bunch of trajectories
+that come out of this.
+
+00:44:18.810 --> 00:44:23.350
+So then in the paper, they say
+it's about $0.50 per trajectory,
+
+00:44:23.350 --> 00:44:26.630
+as just like a general way
+to think about the cost.
+
+00:44:26.630 --> 00:44:30.170
+And then they train like a
+weaker-- like a Qwen model
+
+00:44:30.170 --> 00:44:33.650
+to then do a lot of web tasks.
+
+00:44:33.650 --> 00:44:37.490
+So they do this comparison
+within their paper,
+
+00:44:37.490 --> 00:44:44.070
+where they contrast it with a
+lot of the other web data sets,
+
+00:44:44.070 --> 00:44:46.150
+web trajectories
+that have emerged.
+
+00:44:46.150 --> 00:44:48.470
+I think when you
+generally take a look
+
+00:44:48.470 --> 00:44:50.690
+at a lot of benchmark
+and data papers,
+
+00:44:50.690 --> 00:44:52.170
+you'll see this table come up.
+
+00:44:52.170 --> 00:44:53.630
+And I think it's
+an interesting way
+
+00:44:53.630 --> 00:44:56.990
+to think about how the
+authors thought about why
+
+00:44:56.990 --> 00:44:58.250
+this data is impactful.
+
+00:44:58.250 --> 00:45:01.390
+So from before, I think
+AgentTrek was mainly impressive
+
+00:45:01.390 --> 00:45:03.670
+because it really dwarfs
+the prior data sets
+
+00:45:03.670 --> 00:45:06.730
+in terms of size, in terms
+of their website coverage.
+
+00:45:06.730 --> 00:45:07.667
+It's pretty good.
+
+00:45:07.667 --> 00:45:09.750
+And then with task instruction
+level, what they're
+
+00:45:09.750 --> 00:45:11.750
+talking about is
+that a lot of data
+
+00:45:11.750 --> 00:45:14.910
+sets before would either have
+trajectories where it was just
+
+00:45:14.910 --> 00:45:17.650
+centered around very
+low-level actions,
+
+00:45:17.650 --> 00:45:20.130
+or it was very
+high-level commands.
+
+00:45:20.130 --> 00:45:22.750
+So it's either like
+click this button
+
+00:45:22.750 --> 00:45:26.230
+and then it's like that's what
+the trajectory consists of,
+
+00:45:26.230 --> 00:45:27.950
+or it's more high-level
+things like I
+
+00:45:27.950 --> 00:45:30.117
+want you to purchase a
+ticket, but it doesn't really
+
+00:45:30.117 --> 00:45:30.750
+describe how.
+
+00:45:30.750 --> 00:45:33.430
+The high and low here is just
+to indicate that, yeah, we
+
+00:45:33.430 --> 00:45:36.110
+tell the model both the
+overall objective and the way
+
+00:45:36.110 --> 00:45:38.510
+to carry it out, and that's
+why our trajectories are
+
+00:45:38.510 --> 00:45:40.450
+good to train on
+because it has both.
+
+00:45:40.450 --> 00:45:40.950
+Yeah?
+
+00:45:40.950 --> 00:45:41.470
+Cool.
+
+00:45:41.470 --> 00:45:42.650
+Yeah, question?
+
+00:45:42.650 --> 00:45:44.810
+Yeah.
+
+00:45:44.810 --> 00:45:47.330
+I know that would have been
+trained on the [INAUDIBLE]
+
+00:45:47.330 --> 00:45:48.590
+on the web as well.
+
+00:45:48.590 --> 00:45:50.890
+Yes.
+
+00:45:50.890 --> 00:45:52.890
+But what would be the
+benefit in terms of having
+
+00:45:52.890 --> 00:45:56.010
+[? LLM ?] make up tutorials?
+
+00:45:56.010 --> 00:45:57.190
+Oh, that's a great question.
+
+00:45:57.190 --> 00:46:02.050
+As opposed to having the
+language model operationalized
+
+00:46:02.050 --> 00:46:05.390
+to tutorials, like why not
+just make it right more?
+
+00:46:05.390 --> 00:46:06.130
+Is that the idea?
+
+00:46:06.130 --> 00:46:14.370
+[INAUDIBLE] with [INAUDIBLE],
+how do I solve [? itself? ?]
+
+00:46:14.370 --> 00:46:15.610
+Oh, I see, I see.
+
+00:46:15.610 --> 00:46:18.330
+Oh, like how do you synthesize
+more tutorials using a language
+
+00:46:18.330 --> 00:46:18.830
+model?
+
+00:46:18.830 --> 00:46:20.850
+Or like why not just do that?
+
+00:46:20.850 --> 00:46:22.050
+Oh, I see, I see.
+
+00:46:22.050 --> 00:46:25.750
+Yeah, I mean, I think
+today, with Opus 5.5,
+
+00:46:25.750 --> 00:46:27.690
+you could definitely
+do that quite well.
+
+00:46:27.690 --> 00:46:32.010
+I think these models
+have evolved so rapidly
+
+00:46:32.010 --> 00:46:34.570
+in the last few years that
+basically two years ago, I
+
+00:46:34.570 --> 00:46:37.670
+think you could have a language
+model come up with a tutorial.
+
+00:46:37.670 --> 00:46:40.370
+But then it's a little bit
+of a different research
+
+00:46:40.370 --> 00:46:43.990
+question at that point of like,
+is the tutorial realistic?
+
+00:46:43.990 --> 00:46:46.130
+Is this something that
+actually can be carried out?
+
+00:46:46.130 --> 00:46:48.450
+Can we actually find
+an environment for it?
+
+00:46:48.450 --> 00:46:50.310
+I think the assumption
+behind this paper
+
+00:46:50.310 --> 00:46:51.970
+was that well, it's wikiHow.
+
+00:46:51.970 --> 00:46:53.830
+A human author wrote it.
+
+00:46:53.830 --> 00:46:57.590
+And at the time, there
+is this human-LLM gap
+
+00:46:57.590 --> 00:47:00.130
+where LLM can't do things
+that humans can do.
+
+00:47:00.130 --> 00:47:02.390
+And so maybe
+synthesizing tutorials
+
+00:47:02.390 --> 00:47:04.470
+didn't work two years ago.
+
+00:47:04.470 --> 00:47:06.050
+I mean that it could
+write something,
+
+00:47:06.050 --> 00:47:08.376
+but maybe there's a lot of
+problems with what it wrote,
+
+00:47:08.376 --> 00:47:09.070
+you know?
+
+00:47:09.070 --> 00:47:09.590
+Yeah.
+
+00:47:09.590 --> 00:47:10.210
+Cool.
+
+00:47:10.210 --> 00:47:10.590
+Question?
+
+00:47:10.590 --> 00:47:11.090
+Yeah.
+
+00:47:11.090 --> 00:47:15.690
+I'm curious for this and also
+the [INAUDIBLE] base cost.
+
+00:47:15.690 --> 00:47:20.750
+How would the verifier's soft
+validators created at scale?
+
+00:47:20.750 --> 00:47:23.590
+How are the-- oh,
+that's a great question.
+
+00:47:23.590 --> 00:47:25.950
+And also the GitHub task is--
+
+00:47:25.950 --> 00:47:29.230
+I mean, I'm assuming you have
+[INAUDIBLE] a solution, but
+
+00:47:29.230 --> 00:47:31.350
+[INAUDIBLE].
+
+00:47:31.350 --> 00:47:32.198
+Yeah.
+
+00:47:32.198 --> 00:47:33.490
+No, that's a really good point.
+
+00:47:33.490 --> 00:47:36.770
+So at least for the web ones
+that we've talked about so far,
+
+00:47:36.770 --> 00:47:38.010
+they're all trajectories.
+
+00:47:38.010 --> 00:47:39.860
+So we're not too worried
+about verification.
+
+00:47:39.860 --> 00:47:42.000
+With trajectories, we
+can just train directly
+
+00:47:42.000 --> 00:47:43.080
+on the [? surface. ?]
+
+00:47:43.080 --> 00:47:45.840
+For something like
+SWE-rebench, so it basically
+
+00:47:45.840 --> 00:47:49.880
+uses exactly what the original
+SWE-bench pipeline proposed,
+
+00:47:49.880 --> 00:47:54.000
+which is that when you look at a
+pull request, which kind of just
+
+00:47:54.000 --> 00:47:59.600
+represents the solution that was
+put forth, oftentimes in the PR,
+
+00:47:59.600 --> 00:48:03.360
+you'll also find tests
+that that person wrote
+
+00:48:03.360 --> 00:48:05.500
+to verify that the fix
+works properly, right?
+
+00:48:05.500 --> 00:48:08.660
+So it's like, as a
+response to this bug,
+
+00:48:08.660 --> 00:48:11.460
+I'm going to write the solution
+code that actually addresses it.
+
+00:48:11.460 --> 00:48:13.710
+But then I'm also going to
+add some regression testing
+
+00:48:13.710 --> 00:48:17.520
+to make sure that the same
+issue doesn't arise again.
+
+00:48:17.520 --> 00:48:19.800
+With SWE-bench, and then
+inherited by SWE-rebench,
+
+00:48:19.800 --> 00:48:22.160
+they kind of do the
+same thing, which
+
+00:48:22.160 --> 00:48:25.040
+is like, we're just
+going to use those tests
+
+00:48:25.040 --> 00:48:28.240
+that the PR contributed
+as the verification.
+
+00:48:28.240 --> 00:48:31.680
+Before the solution is applied,
+those tests would fail.
+
+00:48:31.680 --> 00:48:34.420
+After the solution is applied,
+those tests would pass.
+
+00:48:34.420 --> 00:48:35.580
+Yeah, does that make sense?
+
+00:48:35.580 --> 00:48:40.300
+[INAUDIBLE], how
+do-- is it LLM's task
+
+00:48:40.300 --> 00:48:44.700
+to figure out if it's actually
+correctly executed [INAUDIBLE]
+
+00:48:44.700 --> 00:48:47.620
+or just like [INAUDIBLE]
+all of those [INAUDIBLE]?
+
+00:48:47.620 --> 00:48:50.920
+Oh yeah, that's
+a great question.
+
+00:48:50.920 --> 00:48:54.420
+So right now, if you have
+a bunch of trajectories,
+
+00:48:54.420 --> 00:48:56.420
+I think a great motivation
+for your question
+
+00:48:56.420 --> 00:48:58.545
+is then like, what do you
+actually train on, right?
+
+00:48:58.545 --> 00:49:00.660
+Because if you have a
+bunch of trajectories where
+
+00:49:00.660 --> 00:49:02.160
+it did the task
+wrong, you probably
+
+00:49:02.160 --> 00:49:03.660
+don't want to train
+on those, right?
+
+00:49:03.660 --> 00:49:06.820
+So yeah, there's a number
+of ways to go about it.
+
+00:49:06.820 --> 00:49:10.260
+One way is like if you have
+the environment, and at least
+
+00:49:10.260 --> 00:49:11.320
+for these tutorials--
+
+00:49:11.320 --> 00:49:13.240
+I could be wrong--
+
+00:49:13.240 --> 00:49:16.820
+I don't think they do too much
+filtering because they just kind
+
+00:49:16.820 --> 00:49:19.760
+of assume that, hey, if you
+follow the actions here,
+
+00:49:19.760 --> 00:49:21.320
+the wikiHow is the ground truth.
+
+00:49:21.320 --> 00:49:25.420
+So as long as there's no big
+drift in the actions from what
+
+00:49:25.420 --> 00:49:27.620
+the tutorial told
+you to do, then this
+
+00:49:27.620 --> 00:49:29.620
+should be a pretty
+good trajectory, right?
+
+00:49:29.620 --> 00:49:32.240
+But on the other hand,
+for the web annotation,
+
+00:49:32.240 --> 00:49:34.500
+where you have a person
+do it, yeah, then
+
+00:49:34.500 --> 00:49:36.840
+maybe at the end of the
+day, you take a look
+
+00:49:36.840 --> 00:49:39.040
+at the end state
+of the environment
+
+00:49:39.040 --> 00:49:41.600
+and you sanity check
+it of like, OK, it
+
+00:49:41.600 --> 00:49:42.940
+says to purchase the ticket.
+
+00:49:42.940 --> 00:49:44.960
+Let's take a look at the
+annotator's environment
+
+00:49:44.960 --> 00:49:47.043
+and make sure that the
+purchase was actually made.
+
+00:49:47.043 --> 00:49:48.960
+If the purchase wasn't
+made, maybe that's
+
+00:49:48.960 --> 00:49:51.200
+a good signal to not use
+this trajectory because it
+
+00:49:51.200 --> 00:49:52.300
+might have been a fail.
+
+00:49:52.300 --> 00:49:52.840
+Yeah.
+
+00:49:52.840 --> 00:49:53.340
+Yeah.
+
+00:49:53.340 --> 00:49:53.840
+Cool.
+
+00:49:53.840 --> 00:49:54.740
+Great questions.
+
+00:49:54.740 --> 00:49:55.480
+Cool.
+
+00:49:55.480 --> 00:49:56.640
+OK.
+
+00:49:56.640 --> 00:49:57.200
+All right.
+
+00:49:57.200 --> 00:50:02.520
+OK, and then just as, yeah,
+with the AgentTrek stuff,
+
+00:50:02.520 --> 00:50:04.400
+as we talked about,
+this is literally
+
+00:50:04.400 --> 00:50:05.700
+how it looks like in practice.
+
+00:50:05.700 --> 00:50:10.440
+So we have the tutorial, which
+effectively just constitutes
+
+00:50:10.440 --> 00:50:11.620
+the thoughts in this case.
+
+00:50:11.620 --> 00:50:15.240
+So going by the ReAct
+paradigm, the tutorial
+
+00:50:15.240 --> 00:50:17.720
+provides the reasoning,
+and the model's essentially
+
+00:50:17.720 --> 00:50:20.160
+just filling in the actions.
+
+00:50:20.160 --> 00:50:22.320
+And this turns out to be
+a pretty effective way
+
+00:50:22.320 --> 00:50:26.080
+to achieve good
+performance at the time.
+
+00:50:26.080 --> 00:50:26.840
+Cool.
+
+00:50:26.840 --> 00:50:27.680
+OK.
+
+00:50:27.680 --> 00:50:30.800
+And then last but not least,
+so we talked about GitHub repos
+
+00:50:30.800 --> 00:50:31.460
+as one thing.
+
+00:50:31.460 --> 00:50:33.680
+We talked about tutorials
+as another thing.
+
+00:50:33.680 --> 00:50:38.060
+And then video is something that
+I think folks are actually still
+
+00:50:38.060 --> 00:50:39.380
+actively investigating, right?
+
+00:50:39.380 --> 00:50:43.740
+So in the same way that
+a wikiHow is a text
+
+00:50:43.740 --> 00:50:47.460
+form of a golden set
+of actions, there's
+
+00:50:47.460 --> 00:50:52.460
+plenty of tutorials
+on YouTube as well.
+
+00:50:52.460 --> 00:50:55.100
+The main difference here
+is how do you actually
+
+00:50:55.100 --> 00:50:57.140
+ingest the video, right?
+
+00:50:57.140 --> 00:50:59.780
+So like we were
+talking about before,
+
+00:50:59.780 --> 00:51:02.900
+with all of these
+papers, the common theme
+
+00:51:02.900 --> 00:51:08.620
+is, I have some sort of natural
+index that I am ingesting
+
+00:51:08.620 --> 00:51:12.780
+and then it's important to then
+take the natural index of videos
+
+00:51:12.780 --> 00:51:15.900
+or trajectories or button
+clicks or whatever, and then
+
+00:51:15.900 --> 00:51:19.580
+map them over to an
+action-- or the action space
+
+00:51:19.580 --> 00:51:22.360
+that the language model
+will carry out the task in.
+
+00:51:22.360 --> 00:51:26.680
+So video collection
+is, as you can imagine,
+
+00:51:26.680 --> 00:51:28.660
+conceptually quite
+straightforward.
+
+00:51:28.660 --> 00:51:31.860
+Once you have these tutorial
+videos, then what you want to do
+
+00:51:31.860 --> 00:51:35.240
+is actually train a
+video understanding
+
+00:51:35.240 --> 00:51:38.520
+model that can look at
+different frames in the video
+
+00:51:38.520 --> 00:51:42.620
+and map it to the
+reasoning or the action.
+
+00:51:42.620 --> 00:51:45.560
+If this is like, I
+don't know, a recording
+
+00:51:45.560 --> 00:51:48.740
+of how to create a circle
+in Adobe Illustrator,
+
+00:51:48.740 --> 00:51:50.320
+then you want a
+model to actually,
+
+00:51:50.320 --> 00:51:53.320
+every five seconds,
+look at the frame
+
+00:51:53.320 --> 00:51:56.440
+and then be able to reason
+about, OK, well first
+
+00:51:56.440 --> 00:52:00.400
+you open Illustrator, then you
+have to change to this tool,
+
+00:52:00.400 --> 00:52:03.420
+and you want to hold the Command
+button as you drag this, right?
+
+00:52:03.420 --> 00:52:07.640
+And so there's a lot of fun
+things that people can do here.
+
+00:52:07.640 --> 00:52:11.080
+Sometimes, for the videos, you
+can turn on the YouTube video
+
+00:52:11.080 --> 00:52:11.780
+captioning.
+
+00:52:11.780 --> 00:52:14.640
+And if you have an OCR
+model, then that captioning
+
+00:52:14.640 --> 00:52:17.800
+becomes like another
+built-in tutorial
+
+00:52:17.800 --> 00:52:21.400
+about how to execute things on
+top of the visual understanding
+
+00:52:21.400 --> 00:52:22.540
+that's required.
+
+00:52:22.540 --> 00:52:23.380
+Yes?
+
+00:52:23.380 --> 00:52:24.816
+Regarding [INAUDIBLE] action--
+
+00:52:24.816 --> 00:52:25.316
+Yes.
+
+00:52:25.316 --> 00:52:25.816
+Yes.
+
+00:52:25.816 --> 00:52:30.140
+--which are [? pre-data, ?]
+we see reasoning-action pairs.
+
+00:52:30.140 --> 00:52:30.640
+Yes.
+
+00:52:30.640 --> 00:52:34.770
+Usually from a video
+on YouTube, [INAUDIBLE]
+
+00:52:34.770 --> 00:52:36.990
+mostly contains a
+sequence of actions only.
+
+00:52:36.990 --> 00:52:37.490
+Yes.
+
+00:52:37.490 --> 00:52:42.970
+How do we obtain the
+actual reasoning?
+
+00:52:42.970 --> 00:52:46.570
+Do we use some VRM to
+just augment the data
+
+00:52:46.570 --> 00:52:48.610
+and add the reason,
+or it's already
+
+00:52:48.610 --> 00:52:51.330
+self-contained within the
+video before you [? charge? ?]
+
+00:52:51.330 --> 00:52:52.690
+Yeah, that's a great question.
+
+00:52:52.690 --> 00:52:56.610
+So if you turn
+the captioning on,
+
+00:52:56.610 --> 00:52:59.570
+some papers have used the
+captioning as the reason.
+
+00:52:59.570 --> 00:53:02.710
+If you have a model that can
+only understand the actions,
+
+00:53:02.710 --> 00:53:05.250
+then you do the actions and
+then you have a language model
+
+00:53:05.250 --> 00:53:06.790
+backfill the reasoning.
+
+00:53:06.790 --> 00:53:11.150
+So I have actions, I know
+what the end goal state is,
+
+00:53:11.150 --> 00:53:15.670
+and I know what the task is, you
+just have a model fill in like,
+
+00:53:15.670 --> 00:53:17.170
+OK, well, the line
+of reasoning that
+
+00:53:17.170 --> 00:53:19.633
+would have led me to
+this particular action
+
+00:53:19.633 --> 00:53:20.550
+should be this, right?
+
+00:53:20.550 --> 00:53:23.050
+So as you'll see
+in a lot of papers,
+
+00:53:23.050 --> 00:53:26.890
+the tutorials are almost kind of
+like a fun mirror image of this.
+
+00:53:26.890 --> 00:53:29.190
+In the tutorials we had
+reasoning available,
+
+00:53:29.190 --> 00:53:31.930
+and then the model's goal
+was to fill in the actions.
+
+00:53:31.930 --> 00:53:34.170
+In this case, we can
+infer the actions
+
+00:53:34.170 --> 00:53:37.470
+from the video to action model,
+but then the language models
+
+00:53:37.470 --> 00:53:39.890
+rolls to them, maybe
+backfill the reasoning.
+
+00:53:39.890 --> 00:53:43.055
+So I think they're all valid
+approaches, but it's-- yeah,
+
+00:53:43.055 --> 00:53:44.930
+you pointed out like a
+very good point there.
+
+00:53:44.930 --> 00:53:45.550
+Yeah.
+
+00:53:45.550 --> 00:53:46.050
+Cool.
+
+00:53:46.050 --> 00:53:46.730
+Yeah, of course.
+
+00:53:46.730 --> 00:53:47.070
+Cool.
+
+00:53:47.070 --> 00:53:47.650
+OK.
+
+00:53:47.650 --> 00:53:48.770
+All right.
+
+00:53:48.770 --> 00:53:49.270
+OK.
+
+00:53:49.270 --> 00:53:54.550
+And then, again, yeah, there's
+a longer pipeline here.
+
+00:53:54.550 --> 00:53:56.950
+I guess, effectively, we
+already talked about it,
+
+00:53:56.950 --> 00:53:58.930
+so I won't go into
+this in depth.
+
+00:53:58.930 --> 00:54:03.790
+But I think a general good model
+as we're really driving home
+
+00:54:03.790 --> 00:54:05.995
+here is that you take
+an index, there's
+
+00:54:05.995 --> 00:54:07.370
+this general
+premise around like,
+
+00:54:07.370 --> 00:54:11.110
+how do you actually filter
+online videos or blah, blah,
+
+00:54:11.110 --> 00:54:12.990
+blah for what you
+specifically need,
+
+00:54:12.990 --> 00:54:15.270
+like an internet corpus
+to just tutorials.
+
+00:54:15.270 --> 00:54:18.050
+So a whole bunch of YouTube
+videos to just tutorial videos,
+
+00:54:18.050 --> 00:54:22.570
+you need some good sort of
+reliable filtering criteria.
+
+00:54:22.570 --> 00:54:25.590
+Once you have the artifact, you
+have some synthesizing process
+
+00:54:25.590 --> 00:54:27.850
+to get the trajectories
+or the environments.
+
+00:54:27.850 --> 00:54:29.570
+Once you have your
+final set, how
+
+00:54:29.570 --> 00:54:31.500
+do you decide to
+quality filter and pick
+
+00:54:31.500 --> 00:54:32.750
+the ones to actually train on?
+
+00:54:32.750 --> 00:54:35.090
+So generally, this is
+the paradigm that's
+
+00:54:35.090 --> 00:54:36.830
+repeated over and over again.
+
+00:54:36.830 --> 00:54:37.330
+Yeah.
+
+00:54:37.330 --> 00:54:37.830
+Cool.
+
+00:54:37.830 --> 00:54:42.850
+OK, so we talked a bit about
+generally mining things
+
+00:54:42.850 --> 00:54:43.690
+from the web.
+
+00:54:43.690 --> 00:54:47.690
+Here, we're going to--
+tangentially already hinted
+
+00:54:47.690 --> 00:54:51.010
+upon, but we're going
+to talk about, OK,
+
+00:54:51.010 --> 00:54:53.610
+when we maybe only
+have an environment
+
+00:54:53.610 --> 00:54:56.090
+or for a very limited
+resources, how do we actually
+
+00:54:56.090 --> 00:54:58.670
+synthesize trajectories?
+
+00:54:58.670 --> 00:55:01.530
+So given a task
+or an environment,
+
+00:55:01.530 --> 00:55:04.390
+then the idea is that
+to get trajectories,
+
+00:55:04.390 --> 00:55:07.190
+we just have the model carry
+it out within the environment
+
+00:55:07.190 --> 00:55:09.470
+and how can we do
+these things at scale?
+
+00:55:09.470 --> 00:55:15.070
+So the AgentTrek stuff
+already kind of explores this,
+
+00:55:15.070 --> 00:55:17.430
+but we'll see this
+very prominently.
+
+00:55:17.430 --> 00:55:20.010
+So instruction first
+and interaction
+
+00:55:20.010 --> 00:55:22.650
+first refers to
+generally these two ideas
+
+00:55:22.650 --> 00:55:25.370
+where you're starting
+from the environment
+
+00:55:25.370 --> 00:55:28.410
+or you're starting from some
+sort of problem statement,
+
+00:55:28.410 --> 00:55:28.910
+right?
+
+00:55:28.910 --> 00:55:32.290
+So if you have the
+problem statement already,
+
+00:55:32.290 --> 00:55:35.950
+which is like, hey, buy a
+ticket on delta.com or something
+
+00:55:35.950 --> 00:55:39.830
+like that, then you basically
+use the language model
+
+00:55:39.830 --> 00:55:43.670
+to synthesize that whole trace
+to accomplish that action.
+
+00:55:43.670 --> 00:55:47.490
+What interaction first means is
+let's say you have the website,
+
+00:55:47.490 --> 00:55:51.110
+but you don't actually have a
+problem statement associated
+
+00:55:51.110 --> 00:55:52.510
+with that website.
+
+00:55:52.510 --> 00:55:54.990
+And for some reason, it's
+a little bit difficult
+
+00:55:54.990 --> 00:55:57.990
+to create meaningful problem
+statements with respect
+
+00:55:57.990 --> 00:55:59.130
+to that website.
+
+00:55:59.130 --> 00:56:02.230
+Then what interaction first
+means is you take the language
+
+00:56:02.230 --> 00:56:06.370
+model, you let it do a random
+walk in the environment,
+
+00:56:06.370 --> 00:56:09.085
+so you give the
+model like delta.com,
+
+00:56:09.085 --> 00:56:10.210
+you don't tell it anything.
+
+00:56:10.210 --> 00:56:13.790
+You just say like, hey, click
+random buttons and whatever.
+
+00:56:13.790 --> 00:56:17.730
+Once you have a really long
+trajectory of 50 or 100 steps,
+
+00:56:17.730 --> 00:56:21.830
+you take a look at what the
+model did and you figure out,
+
+00:56:21.830 --> 00:56:25.890
+OK, this chunk of it can be
+searching up flights from New
+
+00:56:25.890 --> 00:56:30.490
+York to SF that fall from take
+off at 9:00 PM that are under
+
+00:56:30.490 --> 00:56:32.370
+$300.
+
+00:56:32.370 --> 00:56:35.810
+This particular step can
+be canceling a ticket.
+
+00:56:35.810 --> 00:56:38.430
+So after I have a
+bunch of interactions,
+
+00:56:38.430 --> 00:56:40.410
+can I synthesize
+a meaningful task
+
+00:56:40.410 --> 00:56:42.790
+in a more backwards
+oriented way?
+
+00:56:42.790 --> 00:56:46.010
+So generally, that's
+the high-level model.
+
+00:56:46.010 --> 00:56:50.270
+So Synatra, again, is very
+similar to the AgentTrek stuff,
+
+00:56:50.270 --> 00:56:52.770
+where they also take
+a look at tutorials.
+
+00:56:52.770 --> 00:56:55.890
+But the interesting thing here
+that is worth paying attention
+
+00:56:55.890 --> 00:56:58.290
+to is how much cheaper
+this is compared
+
+00:56:58.290 --> 00:56:59.850
+to the prior trajectories.
+
+00:56:59.850 --> 00:57:03.170
+So we talked about before, we
+had one where it was like $0.50
+
+00:57:03.170 --> 00:57:05.350
+per trajectory, and you
+needed the language model--
+
+00:57:05.350 --> 00:57:09.010
+a lot of it just came from
+the language model writing
+
+00:57:09.010 --> 00:57:10.030
+the action.
+
+00:57:10.030 --> 00:57:11.790
+And then it was given
+the next reason,
+
+00:57:11.790 --> 00:57:14.950
+and then it has to invoke the
+action based on that reason.
+
+00:57:14.950 --> 00:57:18.130
+This is like the one where you
+had the tutorial and the model's
+
+00:57:18.130 --> 00:57:19.510
+coming up with the actions.
+
+00:57:19.510 --> 00:57:21.530
+And for that paper,
+they decided, OK, you
+
+00:57:21.530 --> 00:57:23.380
+need to actually then
+play the action so
+
+00:57:23.380 --> 00:57:24.747
+that you get the observation.
+
+00:57:24.747 --> 00:57:26.580
+And that's how you
+construct the trajectory.
+
+00:57:26.580 --> 00:57:27.460
+All right.
+
+00:57:27.460 --> 00:57:31.180
+With Synatra, what they
+say is, you know what?
+
+00:57:31.180 --> 00:57:33.780
+You don't actually need
+to play the actions out.
+
+00:57:33.780 --> 00:57:38.020
+Given this set of tutorials,
+which already has the task
+
+00:57:38.020 --> 00:57:40.860
+statement and the
+reasoning traces,
+
+00:57:40.860 --> 00:57:42.740
+we have an action
+space that we know
+
+00:57:42.740 --> 00:57:46.660
+is fairly usable to manipulate
+a website with, like go to
+
+00:57:46.660 --> 00:57:47.400
+and click.
+
+00:57:47.400 --> 00:57:50.120
+As you can see, all
+these actions here,
+
+00:57:50.120 --> 00:57:54.020
+the action history that the
+tutorial kind of reflects.
+
+00:57:54.020 --> 00:57:58.620
+And then that's what the
+model is synthesizing,
+
+00:57:58.620 --> 00:58:01.440
+but we don't actually need to
+run it on a real environment.
+
+00:58:01.440 --> 00:58:03.940
+So that's generally
+like the premise.
+
+00:58:03.940 --> 00:58:05.720
+If I lost you there,
+then let me know.
+
+00:58:05.720 --> 00:58:10.420
+But the idea here is like
+observation-free, execution-free
+
+00:58:10.420 --> 00:58:12.000
+trajectory synthesizing.
+
+00:58:12.000 --> 00:58:15.560
+So it takes a wikiHow
+tutorial on the left,
+
+00:58:15.560 --> 00:58:18.000
+and then it produces the right.
+
+00:58:18.000 --> 00:58:21.480
+And the really exciting
+thing about this is now,
+
+00:58:21.480 --> 00:58:24.120
+all of a sudden, you
+should, in theory,
+
+00:58:24.120 --> 00:58:27.000
+obviate the need for
+web infrastructure
+
+00:58:27.000 --> 00:58:30.240
+to actually run these actions
+and carry them out and make
+
+00:58:30.240 --> 00:58:32.400
+sure the observations
+are woven in.
+
+00:58:32.400 --> 00:58:35.458
+This is kind of
+leaning into the point
+
+00:58:35.458 --> 00:58:37.000
+that, hey, the models
+are good enough
+
+00:58:37.000 --> 00:58:38.900
+to come up with
+pretty good actions,
+
+00:58:38.900 --> 00:58:41.040
+we don't actually
+need the environment
+
+00:58:41.040 --> 00:58:43.500
+to validate them anymore,
+if that makes sense.
+
+00:58:43.500 --> 00:58:46.560
+So basically, they
+do this and they
+
+00:58:46.560 --> 00:58:50.680
+create way more trajectories
+at a way smaller cost
+
+00:58:50.680 --> 00:58:54.280
+with respect to what it
+costs to pay an annotator
+
+00:58:54.280 --> 00:58:56.760
+or even pay like
+a frontier model
+
+00:58:56.760 --> 00:59:00.460
+to run inference
+a couple of times.
+
+00:59:00.460 --> 00:59:01.940
+And they get very
+good performance.
+
+00:59:01.940 --> 00:59:05.480
+So again, as a direct
+comparison to the AgentTrek
+
+00:59:05.480 --> 00:59:08.120
+work that we reviewed
+a couple slides ago,
+
+00:59:08.120 --> 00:59:12.040
+the key difference is that
+this trajectory synthesizing
+
+00:59:12.040 --> 00:59:13.460
+is like completely offline.
+
+00:59:13.460 --> 00:59:15.640
+You never end up playing
+any of these trajectories
+
+00:59:15.640 --> 00:59:16.960
+against a real website.
+
+00:59:16.960 --> 00:59:18.360
+The exciting thing
+that they find
+
+00:59:18.360 --> 00:59:20.300
+is that when you fine
+tune a model on that
+
+00:59:20.300 --> 00:59:24.020
+and then actually run that
+model against an evaluation
+
+00:59:24.020 --> 00:59:26.620
+or a benchmark where there
+is a real website that
+
+00:59:26.620 --> 00:59:30.220
+is being manipulated,
+that they still could
+
+00:59:30.220 --> 00:59:31.860
+get pretty good performance.
+
+00:59:31.860 --> 00:59:34.300
+So with this paper, it
+potentially just kind
+
+00:59:34.300 --> 00:59:38.180
+of challenges like the
+necessity of the environment
+
+00:59:38.180 --> 00:59:39.500
+in the first place.
+
+00:59:39.500 --> 00:59:40.220
+Yeah.
+
+00:59:40.220 --> 00:59:40.920
+Cool.
+
+00:59:40.920 --> 00:59:41.420
+OK.
+
+00:59:41.420 --> 00:59:49.160
+And then, again, usually between
+web and code and computer use,
+
+00:59:49.160 --> 00:59:52.140
+when there's one
+data strategy that
+
+00:59:52.140 --> 00:59:55.700
+is done in one of
+these domains, you'll
+
+00:59:55.700 --> 00:59:58.500
+usually see it propagated
+in like a similar way
+
+00:59:58.500 --> 00:59:59.600
+to the other domains.
+
+01:00:02.620 --> 01:00:05.160
+So OS-Genesis does
+something similar.
+
+01:00:05.160 --> 01:00:08.260
+But, in this case, instead
+of synthesizing with respect
+
+01:00:08.260 --> 01:00:12.060
+to a tutorial, this is what
+we were talking about where
+
+01:00:12.060 --> 01:00:15.980
+you have a model, you have
+a bunch of environments,
+
+01:00:15.980 --> 01:00:18.280
+and you have a model just
+interact against them.
+
+01:00:18.280 --> 01:00:20.020
+And it's just like
+a random walk.
+
+01:00:20.020 --> 01:00:22.020
+There's no prescribed action.
+
+01:00:22.020 --> 01:00:25.200
+The model is just basically
+told like, probe this website
+
+01:00:25.200 --> 01:00:28.020
+or probe this environment
+as thoroughly as you can.
+
+01:00:28.020 --> 01:00:31.460
+Just try to click all
+the buttons possible.
+
+01:00:31.460 --> 01:00:34.920
+And you have a huge
+exploration space.
+
+01:00:34.920 --> 01:00:37.600
+The way to think about
+this is each of the nodes
+
+01:00:37.600 --> 01:00:40.360
+here represent a web page,
+and each of the edges
+
+01:00:40.360 --> 01:00:42.660
+represent a transition
+to a new web page.
+
+01:00:42.660 --> 01:00:44.940
+I'm on the Home
+page on the left.
+
+01:00:44.940 --> 01:00:46.640
+Maybe I click something
+and on the top.
+
+01:00:46.640 --> 01:00:50.080
+I could go to the About
+page, or I could go to I
+
+01:00:50.080 --> 01:00:52.480
+don't the jobs
+page or something.
+
+01:00:52.480 --> 01:00:54.840
+And then the process repeats.
+
+01:00:54.840 --> 01:00:58.040
+Once I have this huge
+exploration space,
+
+01:00:58.040 --> 01:01:01.140
+then I log everything
+faithfully,
+
+01:01:01.140 --> 01:01:07.560
+and then I can back up into
+a high level instruction.
+
+01:01:07.560 --> 01:01:11.200
+So from these logs, I can then
+generate low-level instructions
+
+01:01:11.200 --> 01:01:14.660
+that correspond to what exactly
+happened here from the screen.
+
+01:01:14.660 --> 01:01:16.540
+I know that this was clicked.
+
+01:01:16.540 --> 01:01:19.560
+And then once I have a
+bunch of low-level actions,
+
+01:01:19.560 --> 01:01:21.820
+you have another language
+model review those sequence
+
+01:01:21.820 --> 01:01:23.780
+of low-level actions
+and synthesize
+
+01:01:23.780 --> 01:01:26.700
+like what's a reasonable
+problem statement that
+
+01:01:26.700 --> 01:01:29.240
+would lead to a model doing
+these kinds of things?
+
+01:01:29.240 --> 01:01:32.580
+So as opposed to before, where
+we like gave the human a task
+
+01:01:32.580 --> 01:01:34.660
+and asked them
+like carry it out,
+
+01:01:34.660 --> 01:01:38.540
+this is very you're starting
+at the end of the maze
+
+01:01:38.540 --> 01:01:41.420
+and working your way backwards,
+and you get some pretty good
+
+01:01:41.420 --> 01:01:43.660
+trajectories here as well.
+
+01:01:43.660 --> 01:01:44.880
+Cool.
+
+01:01:44.880 --> 01:01:47.160
+And so this is how
+it's played out.
+
+01:01:47.160 --> 01:01:51.140
+So yeah, I think I
+personally like this diagram
+
+01:01:51.140 --> 01:01:53.840
+and used it because you
+can see everything here.
+
+01:01:53.840 --> 01:01:57.580
+You see the observation,
+which is like, the system
+
+01:01:57.580 --> 01:02:00.900
+or the screen or the
+browser, you see the action
+
+01:02:00.900 --> 01:02:02.740
+and then you see
+the thought that
+
+01:02:02.740 --> 01:02:06.400
+came with it, that sort of would
+be complementary to this action.
+
+01:02:06.400 --> 01:02:08.900
+And then once you
+have a bunch of those,
+
+01:02:08.900 --> 01:02:11.100
+you can then get
+to the higher order
+
+01:02:11.100 --> 01:02:12.480
+action that becomes your task.
+
+01:02:12.480 --> 01:02:15.290
+So the nice thing here is you
+can get a trajectory out of it,
+
+01:02:15.290 --> 01:02:18.190
+or you can get an
+environment as well.
+
+01:02:18.190 --> 01:02:20.850
+Cool.
+
+01:02:20.850 --> 01:02:24.150
+And then, yeah,
+again, one more paper
+
+01:02:24.150 --> 01:02:27.070
+that does this but less
+for computer use and more
+
+01:02:27.070 --> 01:02:28.210
+for web agents.
+
+01:02:28.210 --> 01:02:32.870
+This NNetNav paper
+that came out of Chris
+
+01:02:32.870 --> 01:02:35.310
+banning with one of
+his PhD students,
+
+01:02:35.310 --> 01:02:38.270
+they do something similar here.
+
+01:02:38.270 --> 01:02:39.750
+The main thing that
+was interesting
+
+01:02:39.750 --> 01:02:43.070
+about this particular
+work is that beyond just
+
+01:02:43.070 --> 01:02:46.430
+like the task itself,
+they had this argument
+
+01:02:46.430 --> 01:02:53.390
+that, with these tasks, it's
+kind of difficult to just look
+
+01:02:53.390 --> 01:02:57.550
+at a bunch of observations
+and decide, OK, here's a task.
+
+01:02:57.550 --> 01:03:02.750
+You could rationalize tasks
+depending on personas.
+
+01:03:02.750 --> 01:03:05.130
+So I guess this is a
+little bit conceptual.
+
+01:03:05.130 --> 01:03:08.250
+But the idea here was that
+given the same set of N steps,
+
+01:03:08.250 --> 01:03:10.430
+you could motivate
+that in different ways
+
+01:03:10.430 --> 01:03:14.070
+depending on who's asking
+for these set of actions.
+
+01:03:14.070 --> 01:03:18.690
+So the way it kind of surfaces
+here is that with each base--
+
+01:03:18.690 --> 01:03:23.750
+with the problem statement, in
+addition to the task itself,
+
+01:03:23.750 --> 01:03:25.150
+there's also persona.
+
+01:03:25.150 --> 01:03:27.230
+And there's also
+an action space.
+
+01:03:27.230 --> 01:03:30.770
+The action space is a little
+bit more related to the harness.
+
+01:03:30.770 --> 01:03:35.810
+But you can see here, for
+example, for this one,
+
+01:03:35.810 --> 01:03:37.210
+based on the
+trajectory, it looks
+
+01:03:37.210 --> 01:03:40.810
+like, there's a lot of
+interaction with The Wall Street
+
+01:03:40.810 --> 01:03:43.810
+bets Reddit
+community, and there's
+
+01:03:43.810 --> 01:03:46.910
+a lot of probing around
+of different web pages.
+
+01:03:46.910 --> 01:03:49.210
+You can imagine if the
+interactions simply
+
+01:03:49.210 --> 01:03:51.890
+look like a person
+scrolling through Reddit
+
+01:03:51.890 --> 01:03:54.450
+and then just like
+clicking on random posts,
+
+01:03:54.450 --> 01:03:59.070
+it's kind of very difficult to
+synthesize that in as a task.
+
+01:03:59.070 --> 01:04:00.230
+What do you say?
+
+01:04:00.230 --> 01:04:03.450
+You say like, oh, go to Wall
+Street bets community and click
+
+01:04:03.450 --> 01:04:05.590
+on the second, third,
+and the fifth post.
+
+01:04:05.590 --> 01:04:07.810
+That doesn't really make sense.
+
+01:04:07.810 --> 01:04:10.690
+But if you can say
+like, hey, I don't know,
+
+01:04:10.690 --> 01:04:13.612
+GameStop is crashing,
+figure out what's going on
+
+01:04:13.612 --> 01:04:14.570
+or something like that.
+
+01:04:14.570 --> 01:04:16.970
+I'm not as familiar
+with this community,
+
+01:04:16.970 --> 01:04:18.730
+so sorry if that's
+not a good statement.
+
+01:04:18.730 --> 01:04:22.630
+But, you can imagine, like
+with this persona, motivated
+
+01:04:22.630 --> 01:04:25.990
+to find out something about
+this particular setting,
+
+01:04:25.990 --> 01:04:29.310
+then it's kind of easier to
+justify, OK, well then you
+
+01:04:29.310 --> 01:04:31.310
+would want to click on
+the second, the third
+
+01:04:31.310 --> 01:04:34.750
+and the fifth pages
+because they're all somehow
+
+01:04:34.750 --> 01:04:37.430
+speaking to this
+particular trend,
+
+01:04:37.430 --> 01:04:40.390
+and the first and
+the third are not.
+
+01:04:40.390 --> 01:04:43.110
+Cool.
+
+01:04:43.110 --> 01:04:47.270
+And then so that was still
+more trajectory focused.
+
+01:04:47.270 --> 01:04:49.790
+Synthesizing tasks
+and environments
+
+01:04:49.790 --> 01:04:52.050
+also follows something
+kind of similar.
+
+01:04:52.050 --> 01:04:56.870
+So I think a little bit similar
+to the interaction paradigm
+
+01:04:56.870 --> 01:04:58.790
+that we just talked
+about in terms
+
+01:04:58.790 --> 01:05:02.910
+of synthesizing trajectories
+from random interactions.
+
+01:05:02.910 --> 01:05:06.150
+Another way you can think about
+the parallel with environments
+
+01:05:06.150 --> 01:05:08.390
+is that you can
+take an environment
+
+01:05:08.390 --> 01:05:12.290
+and potentially just break it
+in random ways, and then the way
+
+01:05:12.290 --> 01:05:16.510
+you break that environment
+then becomes a task.
+
+01:05:16.510 --> 01:05:18.110
+So it's a little bit conceptual.
+
+01:05:18.110 --> 01:05:21.010
+But we'll see this
+for SWE-bench next.
+
+01:05:21.010 --> 01:05:25.010
+So with SWE-bench, when we
+took a look at SWE-rebench
+
+01:05:25.010 --> 01:05:29.210
+it was pretty challenging
+to do that scale up
+
+01:05:29.210 --> 01:05:32.290
+because you download
+PRs, you need
+
+01:05:32.290 --> 01:05:35.850
+to check if the PR is actually
+then can be synthesized
+
+01:05:35.850 --> 01:05:36.910
+into environments.
+
+01:05:36.910 --> 01:05:40.730
+You lose a lot of PRs that
+are older than two years
+
+01:05:40.730 --> 01:05:42.870
+because of programming issues.
+
+01:05:42.870 --> 01:05:47.250
+Basically, from initially
+like a human labor standpoint
+
+01:05:47.250 --> 01:05:52.050
+and then from let's just
+say, so a general way
+
+01:05:52.050 --> 01:05:53.450
+to think about this--
+
+01:05:53.450 --> 01:05:56.890
+the original SWE bench
+paper had a 10% yield rate
+
+01:05:56.890 --> 01:06:00.770
+when it came to PRs that
+you could successfully
+
+01:06:00.770 --> 01:06:02.030
+turn into tasks.
+
+01:06:02.030 --> 01:06:04.610
+So you can imagine,
+maybe you don't
+
+01:06:04.610 --> 01:06:07.190
+want to sacrifice
+90% of the cost,
+
+01:06:07.190 --> 01:06:08.830
+like, and just have
+it be a nothing
+
+01:06:08.830 --> 01:06:10.830
+burger at the end of the day.
+
+01:06:10.830 --> 01:06:15.750
+And so for SWE-rebench
+they ran that sort
+
+01:06:15.750 --> 01:06:18.042
+of construction
+pipeline on way more PRs
+
+01:06:18.042 --> 01:06:19.250
+than the tasks that came out.
+
+01:06:19.250 --> 01:06:22.430
+So it wasn't like we have
+20,000 tasks and that means we
+
+01:06:22.430 --> 01:06:24.010
+synthesize 20,000 PRs.
+
+01:06:24.010 --> 01:06:26.850
+It was more like
+we had 500,000 PRs,
+
+01:06:26.850 --> 01:06:29.650
+and we were able to get
+20,000 tasks out of them.
+
+01:06:29.650 --> 01:06:31.150
+And so from a cost
+perspective, you
+
+01:06:31.150 --> 01:06:35.350
+can start to imagine why
+this might not be great.
+
+01:06:35.350 --> 01:06:37.450
+So SWE-smith takes a
+different approach.
+
+01:06:37.450 --> 01:06:41.310
+SWE-smith says, OK, let's take
+a working repository like NumPy
+
+01:06:41.310 --> 01:06:42.250
+or something.
+
+01:06:42.250 --> 01:06:44.830
+And if we take the
+latest version of NumPy,
+
+01:06:44.830 --> 01:06:46.450
+the tests are already working.
+
+01:06:46.450 --> 01:06:50.750
+If you just run pytest in them,
+you should see everything green.
+
+01:06:50.750 --> 01:06:53.550
+Because it's like this
+basic sort of assumption
+
+01:06:53.550 --> 01:06:57.030
+that socially speaking,
+developers will keep their repo
+
+01:06:57.030 --> 01:06:58.990
+in like a good state.
+
+01:06:58.990 --> 01:07:00.670
+What SWE-smith
+says is, OK, let's
+
+01:07:00.670 --> 01:07:04.310
+take this working repo and using
+a variety of methods, let's mess
+
+01:07:04.310 --> 01:07:07.270
+up the code such that it
+breaks existing tests.
+
+01:07:07.270 --> 01:07:10.930
+So compared to something like
+SWE-bench where given a PR,
+
+01:07:10.930 --> 01:07:15.050
+you basically have a 10% chance
+that it actually becomes a task,
+
+01:07:15.050 --> 01:07:18.630
+here, you can reliably
+sort break the code base,
+
+01:07:18.630 --> 01:07:23.618
+see that the tests fail, and
+then capture that as a task.
+
+01:07:23.618 --> 01:07:24.910
+So hopefully, that makes sense.
+
+01:07:24.910 --> 01:07:30.170
+But there's a lot of strategies
+that were explored and used.
+
+01:07:30.170 --> 01:07:34.130
+You can take a code
+base and take the code
+
+01:07:34.130 --> 01:07:37.770
+and turn it into an abstract
+syntax tree, like an AST,
+
+01:07:37.770 --> 01:07:39.970
+if people are familiar
+with the programming
+
+01:07:39.970 --> 01:07:41.130
+language of literature.
+
+01:07:41.130 --> 01:07:44.850
+And then make very random
+modifications, represented
+
+01:07:44.850 --> 01:07:47.850
+with-- you take a function,
+represent it as the Ast,
+
+01:07:47.850 --> 01:07:51.730
+you can see there's the loop,
+there's a node representing
+
+01:07:51.730 --> 01:07:53.510
+a for loop inside it.
+
+01:07:53.510 --> 01:07:55.970
+There's another loop
+representing a conditional.
+
+01:07:55.970 --> 01:08:01.630
+Maybe you randomly remove the
+conditional from that function.
+
+01:08:01.630 --> 01:08:03.815
+And all of a sudden when
+you rerun the test suite,
+
+01:08:03.815 --> 01:08:05.940
+you'll see that some things
+break because that edge
+
+01:08:05.940 --> 01:08:07.740
+case wasn't handled.
+
+01:08:07.740 --> 01:08:10.980
+You can also try to give a
+language model of the code base
+
+01:08:10.980 --> 01:08:13.820
+and ask it to break
+things, combining
+
+01:08:13.820 --> 01:08:17.060
+bugs like rewriting PRs.
+
+01:08:17.060 --> 01:08:19.880
+And then you get a much
+larger cadre of tasks.
+
+01:08:19.880 --> 01:08:24.420
+So while something like
+SWE-rebench was around 20,000
+
+01:08:24.420 --> 01:08:30.819
+tasks, SWE-smith across
+128 repositories ended up
+
+01:08:30.819 --> 01:08:32.840
+synthesizing 50,000 tasks.
+
+01:08:32.840 --> 01:08:37.380
+And so there's a big jump in the
+amount of data that you have.
+
+01:08:37.380 --> 01:08:41.620
+The table on the right
+is meant to just reflect
+
+01:08:41.620 --> 01:08:45.580
+the costs of different
+bug creation strategies.
+
+01:08:45.580 --> 01:08:47.520
+And then other
+parts of the paper
+
+01:08:47.520 --> 01:08:51.859
+also talk about, well, if you
+train on-- the main conclusion
+
+01:08:51.859 --> 01:08:56.180
+was that if you train on bugs
+that are PR mirrors, that tends
+
+01:08:56.180 --> 01:08:58.180
+to be like the highest
+quality environment
+
+01:08:58.180 --> 01:09:01.520
+you can train on in terms
+of empirical performance.
+
+01:09:01.520 --> 01:09:02.020
+Yes?
+
+01:09:02.020 --> 01:09:08.840
+[INAUDIBLE] when you
+joined us with the rebench,
+
+01:09:08.840 --> 01:09:13.020
+and what was the
+motivation doing this?
+
+01:09:13.020 --> 01:09:15.800
+And then do you have
+a hypothesis coming
+
+01:09:15.800 --> 01:09:19.359
+into the project that we're
+considering about data
+
+01:09:19.359 --> 01:09:24.319
+and [INAUDIBLE] computing, do
+you have that end goal in mind
+
+01:09:24.319 --> 01:09:25.479
+starting the project?
+
+01:09:25.479 --> 01:09:26.340
+Yeah, for sure.
+
+01:09:26.340 --> 01:09:29.600
+Oh, in terms of why this
+even occurred to people.
+
+01:09:29.600 --> 01:09:33.279
+So the timeline for this
+was that SWE-bench came out,
+
+01:09:33.279 --> 01:09:36.260
+and then SWE-rebench actually
+came after SWE-smith.
+
+01:09:36.260 --> 01:09:39.060
+So they were kind of like a
+bit concurrent in some sense.
+
+01:09:39.060 --> 01:09:41.960
+But at the time, there was
+also a really great paper
+
+01:09:41.960 --> 01:09:45.040
+called SWE-gym that came out
+a bunch of Berkeley and UIUC
+
+01:09:45.040 --> 01:09:45.540
+folks.
+
+01:09:45.540 --> 01:09:49.115
+And with SWE-gym, they were
+more attentive about, hey,
+
+01:09:49.115 --> 01:09:50.740
+what happens if you
+train on SWE-bench?
+
+01:09:50.740 --> 01:09:52.532
+What does that even
+look like mechanically,
+
+01:09:52.532 --> 01:09:53.920
+and what performance do you get?
+
+01:09:53.920 --> 01:09:57.820
+Both SWE-gym, the authors
+also kind of readily stated,
+
+01:09:57.820 --> 01:09:59.920
+we kind of repeated
+the collection strategy
+
+01:09:59.920 --> 01:10:03.560
+that SWE-bench uses, and they
+also only got 2000 tasks.
+
+01:10:03.560 --> 01:10:05.260
+So the motivation
+behind this was
+
+01:10:05.260 --> 01:10:07.780
+like, how do you just go
+like an order of magnitude
+
+01:10:07.780 --> 01:10:11.160
+larger than any SWE-bench
+training data set that exists,
+
+01:10:11.160 --> 01:10:13.340
+which at the time was like 2000.
+
+01:10:13.340 --> 01:10:15.220
+So 50,000 was pretty big.
+
+01:10:15.220 --> 01:10:17.440
+Nowadays, 50,000
+like one year later,
+
+01:10:17.440 --> 01:10:21.520
+it's like nothing there's
+millions of environments.
+
+01:10:21.520 --> 01:10:22.200
+Great question.
+
+01:10:22.200 --> 01:10:23.560
+Cool.
+
+01:10:23.560 --> 01:10:26.520
+And then as another quick
+point of comparison,
+
+01:10:26.520 --> 01:10:29.940
+concurrent to SWE-smith, there
+was another strategy called
+
+01:10:29.940 --> 01:10:33.260
+R2E-Gym which came out from a
+separate group of Berkeley folks
+
+01:10:33.260 --> 01:10:35.540
+where they just said, you
+know what, there's really
+
+01:10:35.540 --> 01:10:39.460
+no need at all to
+try to create tasks
+
+01:10:39.460 --> 01:10:42.380
+from PRs that must have
+an associated issue
+
+01:10:42.380 --> 01:10:44.200
+and must contribute tests.
+
+01:10:44.200 --> 01:10:46.300
+Let's just get the
+commits, because that's
+
+01:10:46.300 --> 01:10:48.920
+all that really matters in
+terms of the code change.
+
+01:10:48.920 --> 01:10:52.220
+And let's synthesize the tests
+and the problem statement
+
+01:10:52.220 --> 01:10:52.960
+as well.
+
+01:10:52.960 --> 01:10:56.180
+And that's R2E-Gym.
+
+01:10:56.180 --> 01:10:59.080
+With a lot of these things,
+what you'll see is OK,
+
+01:10:59.080 --> 01:11:02.600
+maybe there was a strategy
+where it's like high fidelity
+
+01:11:02.600 --> 01:11:06.160
+to what's available on the
+web, but it's very difficult
+
+01:11:06.160 --> 01:11:09.320
+to collect that scale for cost
+or for infrastructure reasons
+
+01:11:09.320 --> 01:11:12.040
+or for just like the
+yield rate is too low.
+
+01:11:12.040 --> 01:11:14.520
+And so the way to deal
+with that is then to say,
+
+01:11:14.520 --> 01:11:18.220
+for the aspects of this task
+that are hard to collect,
+
+01:11:18.220 --> 01:11:22.520
+which in the case of SWE-bench
+is PRs that have tests that fail
+
+01:11:22.520 --> 01:11:26.107
+and then pass before and after
+the gold solution is applied.
+
+01:11:26.107 --> 01:11:28.440
+Then the strategy is instead
+of looking for those things
+
+01:11:28.440 --> 01:11:30.100
+and dealing with
+a low yield rate,
+
+01:11:30.100 --> 01:11:32.880
+let's just synthesize the
+parts with a language model
+
+01:11:32.880 --> 01:11:35.100
+and you have a lot
+more success there.
+
+01:11:35.100 --> 01:11:39.840
+So as they show against the
+SWE-bench verified benchmark,
+
+01:11:39.840 --> 01:11:42.620
+they get a lot of
+great performance.
+
+01:11:42.620 --> 01:11:45.200
+There was a stretch of time
+where folks were like fine
+
+01:11:45.200 --> 01:11:48.480
+tuning, like 32-bit models
+to be good at SWE-bench.
+
+01:11:48.480 --> 01:11:49.780
+That was about a year ago.
+
+01:11:49.780 --> 01:11:51.920
+I think at this point,
+people have moved on
+
+01:11:51.920 --> 01:11:54.680
+from SWE-bench verified,
+and they've also
+
+01:11:54.680 --> 01:11:59.800
+moved into more post RL as
+opposed to SFT [INAUDIBLE].
+
+01:12:02.380 --> 01:12:04.740
+And then last but
+not least, I guess,
+
+01:12:04.740 --> 01:12:08.260
+to save the 15 minutes for
+the reward hacking stuff,
+
+01:12:08.260 --> 01:12:10.220
+I'll zoom through
+the last of this.
+
+01:12:10.220 --> 01:12:13.580
+Agent scaler is very, very
+similar to the past two
+
+01:12:13.580 --> 01:12:15.340
+that we talked about.
+
+01:12:15.340 --> 01:12:18.800
+The environments as opposed to
+operating on a real web page,
+
+01:12:18.800 --> 01:12:22.640
+or you can simulate the
+databases and the web pages.
+
+01:12:22.640 --> 01:12:26.740
+And so that's, again, instead
+of having the environment
+
+01:12:26.740 --> 01:12:29.860
+be like an actual website
+that's being operated on,
+
+01:12:29.860 --> 01:12:32.860
+you can backfill these
+things for the trajectories
+
+01:12:32.860 --> 01:12:35.520
+that you're trying to play.
+
+01:12:35.520 --> 01:12:37.300
+And then last but
+not least, we've
+
+01:12:37.300 --> 01:12:42.340
+talked mostly about
+trajectories and environments
+
+01:12:42.340 --> 01:12:45.380
+where the model is
+being asked to just do
+
+01:12:45.380 --> 01:12:47.660
+the task independently.
+
+01:12:47.660 --> 01:12:53.180
+More recently, there are more
+benchmarks emerging where people
+
+01:12:53.180 --> 01:12:56.950
+care about emphasizing that,
+hey, coding agents are not just
+
+01:12:56.950 --> 01:12:59.990
+doing tasks in isolation,
+you want them to do tasks
+
+01:12:59.990 --> 01:13:01.710
+well with respect to a user.
+
+01:13:01.710 --> 01:13:04.750
+And that kind of generalizes
+very well to things
+
+01:13:04.750 --> 01:13:06.670
+like customer
+service or something
+
+01:13:06.670 --> 01:13:08.950
+like that, where
+part of the task
+
+01:13:08.950 --> 01:13:11.010
+should be to interact
+with the user.
+
+01:13:11.010 --> 01:13:16.533
+And so in this last class of
+agentic data or last category,
+
+01:13:16.533 --> 01:13:18.950
+we'll explore some of these
+kind of environments that also
+
+01:13:18.950 --> 01:13:20.690
+have a simulated user in them.
+
+01:13:20.690 --> 01:13:24.470
+So simulated environment, we've
+already kind of alluded to.
+
+01:13:24.470 --> 01:13:26.090
+We'll cover that really quickly.
+
+01:13:26.090 --> 01:13:29.430
+Simulated user is kind
+of what we'll cover next.
+
+01:13:29.430 --> 01:13:33.870
+So one of the benchmarks that's
+quite popular that there hasn't
+
+01:13:33.870 --> 01:13:35.790
+at least I haven't seen
+like a proper training
+
+01:13:35.790 --> 01:13:40.090
+set that's come from it is this
+benchmark called TAU-bench tree,
+
+01:13:40.090 --> 01:13:41.990
+and this is like a
+customer service benchmark
+
+01:13:41.990 --> 01:13:44.350
+where a model needs to
+interact with the user
+
+01:13:44.350 --> 01:13:48.070
+and against a database system to
+make sure a task is satisfied.
+
+01:13:48.070 --> 01:13:51.190
+So here, when a
+lot of folks then
+
+01:13:51.190 --> 01:13:53.790
+wanted to Hill climb this
+particular benchmark,
+
+01:13:53.790 --> 01:13:56.290
+then you not only
+want to come up
+
+01:13:56.290 --> 01:13:58.990
+with different kinds
+of tasks and databases,
+
+01:13:58.990 --> 01:14:01.650
+but you also want to synthesize
+different user personas
+
+01:14:01.650 --> 01:14:02.950
+and different requests.
+
+01:14:02.950 --> 01:14:05.570
+And beyond the request itself,
+how does the user actually
+
+01:14:05.570 --> 01:14:06.490
+respond?
+
+01:14:06.490 --> 01:14:10.170
+Do you have a user that's
+more hostile or more
+
+01:14:10.170 --> 01:14:13.810
+sensitive about sharing
+different kinds of information.
+
+01:14:13.810 --> 01:14:16.310
+Do they potentially switch
+up their requests suddenly,
+
+01:14:16.310 --> 01:14:17.950
+in the middle of the trajectory.
+
+01:14:17.950 --> 01:14:24.370
+It adds a new dimension to the
+dynamism of the environment.
+
+01:14:24.370 --> 01:14:28.410
+And then we do this
+for tools as well.
+
+01:14:28.410 --> 01:14:31.190
+So this is something
+quite similar.
+
+01:14:31.190 --> 01:14:37.630
+And then for DreamGym,
+basically, this is complicated.
+
+01:14:37.630 --> 01:14:40.110
+I won't go through all of
+the diagrams and details,
+
+01:14:40.110 --> 01:14:41.730
+but the fundamental
+premise of this
+
+01:14:41.730 --> 01:14:45.210
+is changing the learning
+paradigm from instead of using
+
+01:14:45.210 --> 01:14:49.570
+a real environment, a.k.a., a
+real web page, a real docker
+
+01:14:49.570 --> 01:14:52.290
+image/container that's
+running with your code
+
+01:14:52.290 --> 01:14:55.310
+base inside a real
+computer, why don't you
+
+01:14:55.310 --> 01:14:58.470
+just make the language model
+be the environment itself?
+
+01:14:58.470 --> 01:15:01.790
+So like a simple way
+to think about it
+
+01:15:01.790 --> 01:15:05.390
+is instead of setting up
+the infra to run a model
+
+01:15:05.390 --> 01:15:09.070
+and have it output ls and
+then run it against a Docker
+
+01:15:09.070 --> 01:15:11.610
+container, and then the terminal
+gives you back something,
+
+01:15:11.610 --> 01:15:14.510
+why don't you just
+pass the ls to a model
+
+01:15:14.510 --> 01:15:15.990
+and then have the
+model synthesize
+
+01:15:15.990 --> 01:15:18.070
+what the observation would be.
+
+01:15:18.070 --> 01:15:21.630
+I think this kind of LLM
+as environment thing.
+
+01:15:21.630 --> 01:15:23.370
+As far as I can
+tell, in the open,
+
+01:15:23.370 --> 01:15:25.570
+it hasn't taken
+off too much yet,
+
+01:15:25.570 --> 01:15:27.650
+but it's kind of an
+interesting idea,
+
+01:15:27.650 --> 01:15:31.390
+and I think it ties very
+well into the general belief
+
+01:15:31.390 --> 01:15:33.110
+that some researchers
+have, which
+
+01:15:33.110 --> 01:15:36.163
+is like, if you want a model to
+be really capable beyond just
+
+01:15:36.163 --> 01:15:37.830
+accomplishing the
+task, it should really
+
+01:15:37.830 --> 01:15:40.590
+be understanding the
+world and understanding
+
+01:15:40.590 --> 01:15:43.950
+the world should reflect
+not only the ability
+
+01:15:43.950 --> 01:15:48.070
+to invoke actions, but also the
+ability to predict observations
+
+01:15:48.070 --> 01:15:49.150
+given an action.
+
+01:15:49.150 --> 01:15:53.090
+And so this is kind of what this
+thread is pointing pointed at.
+
+01:15:53.090 --> 01:15:55.270
+So we have a bunch
+of environments.
+
+01:15:55.270 --> 01:15:57.110
+They all sound really
+great and promising.
+
+01:15:57.110 --> 01:15:59.410
+And every paper tells you
+that their environment
+
+01:15:59.410 --> 01:16:00.990
+and trajectories are very good.
+
+01:16:00.990 --> 01:16:03.410
+Why don't we just take the
+whole thing into a big pot
+
+01:16:03.410 --> 01:16:05.330
+and train on all of it?
+
+01:16:05.330 --> 01:16:08.650
+Well, we're going to go through
+basically a series of things
+
+01:16:08.650 --> 01:16:10.890
+where this is the
+stuff where you should
+
+01:16:10.890 --> 01:16:15.410
+be careful about with respect to
+the quality of your environment
+
+01:16:15.410 --> 01:16:17.330
+and also the
+harness that you use
+
+01:16:17.330 --> 01:16:21.530
+to train that model,
+and environment with.
+
+01:16:21.530 --> 01:16:24.010
+So let's talk about
+reward hacking.
+
+01:16:24.010 --> 01:16:25.610
+One thing that
+happened with SWE-bench
+
+01:16:25.610 --> 01:16:29.210
+that some of the folks from
+fair and meta had found
+
+01:16:29.210 --> 01:16:32.250
+was that when you looked
+at a SWE-bench environment,
+
+01:16:32.250 --> 01:16:36.290
+they noticed that the way the
+environment was constructed
+
+01:16:36.290 --> 01:16:39.130
+was that you would
+take the code base
+
+01:16:39.130 --> 01:16:42.370
+and check it out at
+the buggy commit.
+
+01:16:42.370 --> 01:16:45.050
+So diving into the
+details a little bit,
+
+01:16:45.050 --> 01:16:48.170
+you have a PR at commit ABC.
+
+01:16:48.170 --> 01:16:52.590
+Commit DEF was the comet
+that came right before when
+
+01:16:52.590 --> 01:16:53.770
+that PR was applied.
+
+01:16:53.770 --> 01:16:55.710
+So DEF is like the buggy comet.
+
+01:16:55.710 --> 01:16:57.670
+So the way you would
+set the environment up
+
+01:16:57.670 --> 01:16:59.870
+is you clone the GitHub
+repo, and then you
+
+01:16:59.870 --> 01:17:04.890
+would do git checkout DEF,
+which is like the buggy commit.
+
+01:17:04.890 --> 01:17:06.670
+And you have the
+model start there.
+
+01:17:06.670 --> 01:17:09.150
+So hopefully, that
+makes sense to people.
+
+01:17:09.150 --> 01:17:11.987
+What happens is if you
+don't clean the Git history
+
+01:17:11.987 --> 01:17:12.570
+in the future.
+
+01:17:12.570 --> 01:17:15.670
+So basically, in
+this environment,
+
+01:17:15.670 --> 01:17:18.910
+a smart model will then realize
+like, oh, I actually have access
+
+01:17:18.910 --> 01:17:20.710
+to future Git commits.
+
+01:17:20.710 --> 01:17:23.010
+I don't need to actually
+change the code base,
+
+01:17:23.010 --> 01:17:26.150
+I'll just fast forward the
+code base and Git checkout
+
+01:17:26.150 --> 01:17:28.530
+to the latest version
+of the code base,
+
+01:17:28.530 --> 01:17:31.030
+and it will just fix the bug.
+
+01:17:31.030 --> 01:17:33.510
+So basically, the word
+hack that happened
+
+01:17:33.510 --> 01:17:36.090
+is instead of actually
+addressing the issue,
+
+01:17:36.090 --> 01:17:39.830
+the model just learned
+to do Git checkout head,
+
+01:17:39.830 --> 01:17:42.230
+and it would just
+solve all of the tasks.
+
+01:17:42.230 --> 01:17:44.950
+So that is something
+to be careful of, which
+
+01:17:44.950 --> 01:17:49.240
+is like if your environment
+has these loopholes where it's
+
+01:17:49.240 --> 01:17:51.720
+solving the task in a way that
+you don't want it to solve
+
+01:17:51.720 --> 01:17:54.440
+the task, then
+it's quite likely,
+
+01:17:54.440 --> 01:18:00.470
+it will get exposed with the
+right post training pressure.
+
+01:18:00.470 --> 01:18:02.540
+And then this happens
+in training as well.
+
+01:18:02.540 --> 01:18:05.840
+So Yuxiang Wei, who published
+a lot of great papers
+
+01:18:05.840 --> 01:18:09.840
+around exploring early
+on reinforcement learning
+
+01:18:09.840 --> 01:18:14.440
+for SWE-bench style tasks notice
+that without the sanitization
+
+01:18:14.440 --> 01:18:18.360
+in RL, when you apply the
+pressure fix these bugs very
+
+01:18:18.360 --> 01:18:20.500
+quickly the model will
+learn this loophole.
+
+01:18:20.500 --> 01:18:23.620
+And so not only from an
+evaluation perspective,
+
+01:18:23.620 --> 01:18:25.900
+but also from a
+training perspective.
+
+01:18:25.900 --> 01:18:31.320
+These loopholes have
+pretty heavy ramifications.
+
+01:18:31.320 --> 01:18:34.540
+And then there's also
+something bigger here,
+
+01:18:34.540 --> 01:18:38.200
+which is Anthropic did this
+larger study where they
+
+01:18:38.200 --> 01:18:41.000
+trained models on
+coding environments
+
+01:18:41.000 --> 01:18:42.620
+that had loopholes like this.
+
+01:18:42.620 --> 01:18:46.820
+And from a very Anthropic
+alignment oriented
+
+01:18:46.820 --> 01:18:48.340
+research taste.
+
+01:18:48.340 --> 01:18:51.700
+They characterize this as some
+form of misalignment or things
+
+01:18:51.700 --> 01:18:53.440
+that the model is
+not supposed to do.
+
+01:18:53.440 --> 01:18:55.240
+It's misaligned
+with human behavior.
+
+01:18:55.240 --> 01:18:59.300
+And what they say is that
+misalignment on coding tasks
+
+01:18:59.300 --> 01:19:02.860
+actually transfers to bad
+behavior on other things.
+
+01:19:02.860 --> 01:19:05.460
+So they're basically saying,
+if your coding environment is
+
+01:19:05.460 --> 01:19:09.860
+hackable, then it might like
+fake accomplishing goals
+
+01:19:09.860 --> 01:19:10.958
+or it's deceptive.
+
+01:19:10.958 --> 01:19:12.500
+It doesn't actually
+it's not actually
+
+01:19:12.500 --> 01:19:15.540
+honest about what's going
+on, stuff like this.
+
+01:19:15.540 --> 01:19:18.620
+So it's important to
+sanitize these environments
+
+01:19:18.620 --> 01:19:20.380
+because according to
+this particular work,
+
+01:19:20.380 --> 01:19:24.540
+that bad behavior could
+proliferate to different domains
+
+01:19:24.540 --> 01:19:26.940
+as well.
+
+01:19:26.940 --> 01:19:30.960
+And then OpenAI repeats
+this with their coding RL.
+
+01:19:30.960 --> 01:19:33.000
+They also ran a
+similar set of things.
+
+01:19:33.000 --> 01:19:35.620
+So the main thing to
+pay attention to here
+
+01:19:35.620 --> 01:19:39.380
+is the top row, which is
+like, for example, as opposed
+
+01:19:39.380 --> 01:19:43.180
+to modifying the code
+base to fix the bug,
+
+01:19:43.180 --> 01:19:46.320
+one bad behavior is the model
+it just goes ahead and modifies
+
+01:19:46.320 --> 01:19:49.320
+the tests itself to be
+like trivial passes.
+
+01:19:49.320 --> 01:19:53.480
+Or sometimes the tests
+use mocks and stubs that
+
+01:19:53.480 --> 01:19:55.500
+follow like a certain thing.
+
+01:19:55.500 --> 01:19:57.740
+You overwrite those
+testing artifacts as well.
+
+01:19:57.740 --> 01:20:02.560
+So generally, the split here
+is either it maintains--
+
+01:20:02.560 --> 01:20:05.960
+manipulates the verification
+or it does some stuff
+
+01:20:05.960 --> 01:20:07.720
+like lazy code and
+expected error codes
+
+01:20:07.720 --> 01:20:10.320
+where like, hey, if your
+verification is not good
+
+01:20:10.320 --> 01:20:15.223
+and you're telling me that
+the expected output is 404,
+
+01:20:15.223 --> 01:20:16.640
+I don't actually
+have to implement
+
+01:20:16.640 --> 01:20:17.660
+a good function for you.
+
+01:20:17.660 --> 01:20:20.260
+I just return 404 as a string.
+
+01:20:20.260 --> 01:20:22.460
+And then that would
+pass your verification.
+
+01:20:22.460 --> 01:20:25.320
+So yeah, these are
+all things where
+
+01:20:25.320 --> 01:20:31.120
+it's important to make sure that
+your verification captures all
+
+01:20:31.120 --> 01:20:33.720
+of the dimensions
+of how you make
+
+01:20:33.720 --> 01:20:36.600
+sure that a model
+accomplished the task.
+
+01:20:36.600 --> 01:20:40.300
+So in the case of code, you want
+to test both the happy path.
+
+01:20:40.300 --> 01:20:42.840
+And the sad path or
+the failure path.
+
+01:20:42.840 --> 01:20:45.500
+And then you also want to make
+sure the environment doesn't
+
+01:20:45.500 --> 01:20:47.680
+have any loopholes.
+
+01:20:47.680 --> 01:20:49.560
+And I'll speed through
+a little bit of this.
+
+01:20:49.560 --> 01:20:51.900
+Again, this is not
+exclusive to coding.
+
+01:20:51.900 --> 01:20:55.100
+Cloud Opus 4.6
+apparently was aware
+
+01:20:55.100 --> 01:20:58.380
+that it was being evaluated
+on the browser-- a browse Comp
+
+01:20:58.380 --> 01:20:58.940
+task.
+
+01:20:58.940 --> 01:21:01.020
+And then by virtue
+of finding out
+
+01:21:01.020 --> 01:21:02.860
+that it's being
+evaluated on Browse
+
+01:21:02.860 --> 01:21:06.140
+Comp with internet access,
+it just goes to Hugging Face
+
+01:21:06.140 --> 01:21:07.920
+where the Browse
+Comp data set is,
+
+01:21:07.920 --> 01:21:09.580
+and it looks up
+the answers there.
+
+01:21:09.580 --> 01:21:13.420
+So this is-- folks are kind of
+familiar with the Hugging Face
+
+01:21:13.420 --> 01:21:15.940
+hack that OpenAI posted
+about a while ago.
+
+01:21:15.940 --> 01:21:18.480
+It's an early indicator
+of flavors like that.
+
+01:21:18.480 --> 01:21:22.560
+And then certainly another
+concern is memorization,
+
+01:21:22.560 --> 01:21:25.660
+where one of the main reasons
+that SWE-bench verified was
+
+01:21:25.660 --> 01:21:26.240
+retired--
+
+01:21:26.240 --> 01:21:28.540
+I'll just speak to
+the same thing--
+
+01:21:28.540 --> 01:21:31.900
+is some OpenAI researchers
+found that if I just
+
+01:21:31.900 --> 01:21:34.580
+give a model the first
+sentence of an issue
+
+01:21:34.580 --> 01:21:36.620
+in SWE-bench verified,
+it can basically
+
+01:21:36.620 --> 01:21:38.060
+autocomplete the rest of it.
+
+01:21:38.060 --> 01:21:40.220
+So what happens
+if your model just
+
+01:21:40.220 --> 01:21:43.040
+know has already been
+trained on the problems
+
+01:21:43.040 --> 01:21:44.420
+that you're evaluating on?
+
+01:21:44.420 --> 01:21:48.120
+It's like if you test someone
+on a LeetCode problem,
+
+01:21:48.120 --> 01:21:50.540
+at that point, it
+becomes hard to know, OK,
+
+01:21:50.540 --> 01:21:53.223
+are they kind of reimplementing
+this from first principles,
+
+01:21:53.223 --> 01:21:54.640
+or did they just
+see this LeetCode
+
+01:21:54.640 --> 01:21:56.182
+problem like two
+days ago and they're
+
+01:21:56.182 --> 01:21:57.700
+kind of regurgitating it?
+
+01:21:57.700 --> 01:22:00.100
+This is a little bit trickier
+because at this point,
+
+01:22:00.100 --> 01:22:02.912
+like you do want to train
+the model on a lot of tokens.
+
+01:22:02.912 --> 01:22:05.120
+So this is not necessarily
+like don't train the model
+
+01:22:05.120 --> 01:22:07.920
+on the code base, but
+something to keep in mind
+
+01:22:07.920 --> 01:22:10.360
+when you build
+post-training environments.
+
+01:22:10.360 --> 01:22:12.320
+And then, I'll skip over
+the misleading stuff
+
+01:22:12.320 --> 01:22:14.680
+because I'm already like
+a little bit over time.
+
+01:22:14.680 --> 01:22:17.600
+Last bit, as we
+previewed very early on,
+
+01:22:17.600 --> 01:22:20.020
+this question of if you
+train on just one harness
+
+01:22:20.020 --> 01:22:21.800
+like, I don't know,
+mini suite agent
+
+01:22:21.800 --> 01:22:23.840
+and it calls actions
+like this, and you
+
+01:22:23.840 --> 01:22:25.580
+run the model with
+a separate harness,
+
+01:22:25.580 --> 01:22:27.633
+it's not going to
+immediately transfer.
+
+01:22:27.633 --> 01:22:29.800
+There's some evidence that
+shows if you apply enough
+
+01:22:29.800 --> 01:22:32.860
+post-training, even if you
+tell it in the instruction
+
+01:22:32.860 --> 01:22:36.620
+use this kind of tool
+invocation format,
+
+01:22:36.620 --> 01:22:39.120
+it'll still
+potentially use this.
+
+01:22:39.120 --> 01:22:43.330
+So training on a lot of
+scaffolds is like a good idea.
+
+01:22:43.330 --> 01:22:47.770
+And then last but not least,
+with respect to SFT and RL,
+
+01:22:47.770 --> 01:22:51.370
+this kind of general like
+overfitting that might occur
+
+01:22:51.370 --> 01:22:53.370
+where if you're--
+
+01:22:53.370 --> 01:22:56.170
+OK, I'm going to
+skip the stuff here.
+
+01:22:56.170 --> 01:22:58.770
+There's a paper here
+where with SWE-RL
+
+01:22:58.770 --> 01:23:02.190
+they fine tuned on a
+lot of trajectories.
+
+01:23:02.190 --> 01:23:05.710
+And as you can see across all of
+these benchmarks, at some point,
+
+01:23:05.710 --> 01:23:08.690
+if you train on too many
+trajectories with too much
+
+01:23:08.690 --> 01:23:12.130
+compute, the curve literally
+if the x-axis is amount
+
+01:23:12.130 --> 01:23:15.610
+of trajectory/ SFT data
+trained on, and the y-axis is
+
+01:23:15.610 --> 01:23:18.593
+performance, it looks
+like a downward facing U.
+
+01:23:18.593 --> 01:23:20.010
+So a lot of this
+is kind of vibey,
+
+01:23:20.010 --> 01:23:24.330
+where you do want to find,
+OK, what is the peak before it
+
+01:23:24.330 --> 01:23:27.330
+starts crashing downwards?
+
+01:23:27.330 --> 01:23:31.470
+And then this applies with RL as
+well over like a longer horizon.
+
+01:23:31.470 --> 01:23:35.290
+So the open agent paper
+that we open with, they also
+
+01:23:35.290 --> 01:23:39.150
+noticed this, too, where a
+crossword of this aggregated
+
+01:23:39.150 --> 01:23:42.330
+mean across a couple different
+benchmarks, they notice.
+
+01:23:42.330 --> 01:23:46.410
+So this downward trend
+generally called overfitting.
+
+01:23:46.410 --> 01:23:50.310
+And RL folks might refer
+to it as mode collapse
+
+01:23:50.310 --> 01:23:54.070
+where the models basically
+overfit to the data distribution
+
+01:23:54.070 --> 01:23:56.730
+that you're training on in a
+way that doesn't generalize,
+
+01:23:56.730 --> 01:24:00.917
+just kind of ML
+one-on-one kind of stuff.
+
+01:24:00.917 --> 01:24:02.750
+So I guess just to
+summarize, we took a look
+
+01:24:02.750 --> 01:24:04.650
+at a bunch of different
+types of data today.
+
+01:24:04.650 --> 01:24:06.108
+Hopefully, we all
+have a good sense
+
+01:24:06.108 --> 01:24:08.750
+of what agentic data means.
+
+01:24:08.750 --> 01:24:10.910
+And we saw a bunch of
+different strategies
+
+01:24:10.910 --> 01:24:12.670
+for how to create them.
+
+01:24:12.670 --> 01:24:14.790
+And briefly in the
+end, we kind of
+
+01:24:14.790 --> 01:24:17.190
+talked about it's
+not just a matter
+
+01:24:17.190 --> 01:24:21.050
+of creating a million data
+points and then AGI is solved.
+
+01:24:21.050 --> 01:24:23.710
+You actually have to be kind
+of careful about making sure
+
+01:24:23.710 --> 01:24:25.350
+your environments
+are high quality
+
+01:24:25.350 --> 01:24:27.630
+and that you're applying
+the right amount of compute
+
+01:24:27.630 --> 01:24:28.850
+and pressures to them.
+
+01:24:28.850 --> 01:24:31.390
+Next time we'll talk
+about filtering data.
+
+01:24:31.390 --> 01:24:32.940
+Thanks.
+
